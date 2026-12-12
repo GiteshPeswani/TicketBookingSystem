@@ -1,0 +1,28 @@
+spring:
+  application:
+    name: TicketBookingSystem
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3306/ticketbooking?serverTimezone=UTC&useSSL=false&allowPublicKeyRetrieval=true}
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:gitesh}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+    open-in-view: false
+  session:
+    store-type: none
+    jdbc:
+      initialize-schema: never
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.session.jdbc.autoconfigure.JdbcSessionAutoConfiguration
+
+app:
+  jwt:
+    secret: ${JWT_SECRET:default-dev-secret-key-change-me-at-least-256-bits-long-123456}
+    expiration-ms: ${JWT_EXPIRATION_MS:86400000}
