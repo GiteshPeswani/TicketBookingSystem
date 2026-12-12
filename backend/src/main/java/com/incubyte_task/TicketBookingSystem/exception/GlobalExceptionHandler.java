@@ -2,8 +2,10 @@ package com.incubyte_task.TicketBookingSystem.exception;
 
 import com.incubyte_task.TicketBookingSystem.dto.ApiErrorResponse;
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -11,6 +13,8 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import java.time.Instant;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @RestControllerAdvice
@@ -19,38 +23,71 @@ public class GlobalExceptionHandler {
 	@ExceptionHandler(DuplicateEmailException.class)
 	public ResponseEntity<ApiErrorResponse> handleDuplicateEmail(
 			DuplicateEmailException ex, HttpServletRequest request) {
-		return buildError(HttpStatus.CONFLICT, ex.getMessage(), request);
+		return buildError(HttpStatus.CONFLICT, ex.getMessage(), request, null);
+	}
+
+	@ExceptionHandler(DuplicateEventCodeException.class)
+	public ResponseEntity<ApiErrorResponse> handleDuplicateEventCode(
+			DuplicateEventCodeException ex, HttpServletRequest request) {
+		return buildError(HttpStatus.CONFLICT, ex.getMessage(), request, null);
+	}
+
+	@ExceptionHandler(EventNotFoundException.class)
+	public ResponseEntity<ApiErrorResponse> handleEventNotFound(
+			EventNotFoundException ex, HttpServletRequest request) {
+		return buildError(HttpStatus.NOT_FOUND, ex.getMessage(), request, null);
+	}
+
+	@ExceptionHandler(EventHasBookingsException.class)
+	public ResponseEntity<ApiErrorResponse> handleEventHasBookings(
+			EventHasBookingsException ex, HttpServletRequest request) {
+		return buildError(HttpStatus.CONFLICT, ex.getMessage(), request, null);
+	}
+
+	@ExceptionHandler(DataIntegrityViolationException.class)
+	public ResponseEntity<ApiErrorResponse> handleDataIntegrityViolation(
+			DataIntegrityViolationException ex, HttpServletRequest request) {
+		return buildError(HttpStatus.CONFLICT, "Database constraint violation", request, null);
 	}
 
 	@ExceptionHandler(InvalidCredentialsException.class)
 	public ResponseEntity<ApiErrorResponse> handleInvalidCredentials(
 			InvalidCredentialsException ex, HttpServletRequest request) {
-		return buildError(HttpStatus.UNAUTHORIZED, ex.getMessage(), request);
+		return buildError(HttpStatus.UNAUTHORIZED, ex.getMessage(), request, null);
 	}
 
 	@ExceptionHandler(MethodArgumentNotValidException.class)
 	public ResponseEntity<ApiErrorResponse> handleValidation(
 			MethodArgumentNotValidException ex, HttpServletRequest request) {
-		String message = ex.getBindingResult().getFieldErrors().stream()
-				.map(FieldError::getDefaultMessage)
-				.collect(Collectors.joining("; "));
-		return buildError(HttpStatus.BAD_REQUEST, message, request);
+		Map<String, String> fieldErrors = new LinkedHashMap<>();
+		for (FieldError error : ex.getBindingResult().getFieldErrors()) {
+			fieldErrors.putIfAbsent(error.getField(), error.getDefaultMessage());
+		}
+		String message = fieldErrors.values().stream().collect(Collectors.joining("; "));
+		return buildError(HttpStatus.BAD_REQUEST, message, request, fieldErrors);
+	}
+
+	@ExceptionHandler(HttpMessageNotReadableException.class)
+	public ResponseEntity<ApiErrorResponse> handleUnreadableMessage(
+			HttpMessageNotReadableException ex, HttpServletRequest request) {
+		return buildError(HttpStatus.BAD_REQUEST, "Malformed JSON request or invalid field value", request, null);
 	}
 
 	@ExceptionHandler(AccessDeniedException.class)
 	public ResponseEntity<ApiErrorResponse> handleAccessDenied(
 			AccessDeniedException ex, HttpServletRequest request) {
-		return buildError(HttpStatus.FORBIDDEN, "Access denied", request);
+		return buildError(HttpStatus.FORBIDDEN, "Access denied", request, null);
 	}
 
 	private ResponseEntity<ApiErrorResponse> buildError(
-			HttpStatus status, String message, HttpServletRequest request) {
+			HttpStatus status, String message, HttpServletRequest request, Map<String, String> fieldErrors) {
 		ApiErrorResponse body = new ApiErrorResponse(
 				Instant.now(),
 				status.value(),
 				status.getReasonPhrase(),
 				message,
-				request.getRequestURI()
+				request.getRequestURI(),
+				fieldErrors
 		);
 		return ResponseEntity.status(status).body(body);
 	}
