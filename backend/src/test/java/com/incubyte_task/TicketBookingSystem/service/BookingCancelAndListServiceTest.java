@@ -53,6 +53,9 @@ class BookingCancelAndListServiceTest {
 	@Mock
 	private UserRepository userRepository;
 
+	@Mock
+	private EmailService emailService;
+
 	private BookingService bookingService;
 	private LocalDateTime fixedNow;
 	private User owner;
@@ -64,7 +67,7 @@ class BookingCancelAndListServiceTest {
 		Clock fixedClock = Clock.fixed(Instant.parse("2027-06-01T12:00:00Z"), ZoneOffset.UTC);
 		fixedNow = LocalDateTime.now(fixedClock);
 		bookingService = new BookingService(
-				eventRepository, bookingRepository, userRepository, new BookingMapper(), fixedClock);
+				eventRepository, bookingRepository, userRepository, new BookingMapper(), fixedClock, emailService);
 
 		owner = User.builder().id(1L).email("owner@example.com").role(Role.USER).build();
 		otherUser = User.builder().id(2L).email("other@example.com").role(Role.USER).build();

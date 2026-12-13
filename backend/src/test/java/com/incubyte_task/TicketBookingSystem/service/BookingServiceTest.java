@@ -49,6 +49,9 @@ class BookingServiceTest {
 	@Mock
 	private UserRepository userRepository;
 
+	@Mock
+	private EmailService emailService;
+
 	private BookingService bookingService;
 	private LocalDateTime fixedNow;
 
@@ -57,7 +60,7 @@ class BookingServiceTest {
 		Clock fixedClock = Clock.fixed(Instant.parse("2027-06-01T12:00:00Z"), ZoneOffset.UTC);
 		fixedNow = LocalDateTime.now(fixedClock);
 		bookingService = new BookingService(
-				eventRepository, bookingRepository, userRepository, new BookingMapper(), fixedClock);
+				eventRepository, bookingRepository, userRepository, new BookingMapper(), fixedClock, emailService);
 	}
 
 	@Test
@@ -84,6 +87,7 @@ class BookingServiceTest {
 		BookingResponse response = bookingService.bookEvent(1L, new BookEventRequest(3), "user@example.com");
 
 		verify(eventRepository).reserveSeats(1L, 3, fixedNow);
+		verify(emailService).sendBookingConfirmationEmail(eq("user@example.com"), any(Booking.class));
 		ArgumentCaptor<Booking> captor = ArgumentCaptor.forClass(Booking.class);
 		verify(bookingRepository).save(captor.capture());
 

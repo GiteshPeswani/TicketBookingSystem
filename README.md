@@ -1,4 +1,4 @@
-# Ticket Booking System
+# Seatr
 
 Full-stack ticket booking system with a Spring Boot backend (`backend/`) and frontend (`frontend/`).
 

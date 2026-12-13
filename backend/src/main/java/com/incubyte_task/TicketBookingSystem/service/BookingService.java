@@ -43,6 +43,7 @@ public class BookingService {
 	private final UserRepository userRepository;
 	private final BookingMapper bookingMapper;
 	private final Clock clock;
+	private final EmailService emailService;
 
 	@Transactional
 	public BookingResponse bookEvent(Long eventId, BookEventRequest request, String userEmail) {
@@ -73,6 +74,7 @@ public class BookingService {
 				.build();
 
 		Booking saved = bookingRepository.save(booking);
+		emailService.sendBookingConfirmationEmail(user.getEmail(), saved);
 		return bookingMapper.toResponse(saved);
 	}
 

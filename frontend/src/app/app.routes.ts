@@ -35,9 +35,7 @@ export const routes: Routes = [
     path: 'events',
     canActivate: [authGuard],
     loadComponent: () =>
-      import('./features/placeholders/events-placeholder.component').then(
-        (m) => m.EventsPlaceholderComponent
-      ),
+      import('./features/events/events-page.component').then((m) => m.EventsPageComponent),
   },
   {
     path: 'bookings',

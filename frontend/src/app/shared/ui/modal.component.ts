@@ -18,7 +18,9 @@ import { Component, ElementRef, HostListener, effect, input, output, viewChild }
           aria-modal="true"
           [attr.aria-label]="title()"
           tabindex="-1"
-          class="w-full max-w-md rounded-[6px] border-[1.5px] border-ink bg-paper p-6 shadow-hard"
+          class="w-full rounded-[6px] border-[1.5px] border-ink bg-paper p-6 shadow-hard max-h-[90vh] overflow-y-auto"
+          [class.max-w-md]="size() === 'md'"
+          [class.max-w-4xl]="size() === 'xl'"
         >
           <div class="mb-4 flex items-center justify-between border-b-[1.5px] border-line pb-3">
             <h2 class="font-display text-xl font-bold text-ink">{{ title() }}</h2>
@@ -40,6 +42,7 @@ import { Component, ElementRef, HostListener, effect, input, output, viewChild }
 export class ModalComponent {
   readonly open = input(false);
   readonly title = input('');
+  readonly size = input<'md' | 'xl'>('md');
   readonly closed = output<void>();
   private readonly dialogEl = viewChild<ElementRef<HTMLElement>>('dialogEl');
 

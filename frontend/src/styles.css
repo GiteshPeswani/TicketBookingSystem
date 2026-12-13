@@ -15,6 +15,14 @@
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
 }
 
+[data-theme='dark'] {
+  --color-paper: #161513;
+  --color-paper-dark: #22201C;
+  --color-ink: #F4EDE0;
+  --color-muted: #ABA293;
+  --color-line: #3B372F;
+}
+
 @layer base {
   body {
     background-color: var(--color-paper);

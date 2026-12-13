@@ -1,10 +1,11 @@
 import { Component, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService } from '../core/auth/auth.service';
+import { ThemeService } from '../core/theme/theme.service';
 import { AppButtonComponent } from '../shared/ui/app-button.component';
 
 /**
- * Top navigation bar with Fraunces wordmark, role-aware links, and accessible mobile menu.
+ * Top navigation bar with Fraunces wordmark, theme toggle, role-aware links, and mobile menu.
  */
 @Component({
   selector: 'app-navbar',
@@ -26,7 +27,7 @@ import { AppButtonComponent } from '../shared/ui/app-button.component';
               <path d="M13 5v2M13 17v2M13 11v2" />
             </svg>
           </span>
-          <span class="font-display text-xl font-bold tracking-tight">BoxOffice</span>
+          <span class="font-display text-xl font-bold tracking-tight">Seatr</span>
         </a>
 
         <!-- Desktop links -->
@@ -60,14 +61,30 @@ import { AppButtonComponent } from '../shared/ui/app-button.component';
           }
         </div>
 
-        <!-- Desktop auth actions -->
+        <!-- Desktop auth & theme actions -->
         <div class="hidden items-center gap-3 md:flex">
+          <button
+            type="button"
+            (click)="themeService.toggle()"
+            [attr.aria-label]="themeService.theme() === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'"
+            [title]="themeService.theme() === 'dark' ? 'Light mode' : 'Dark mode'"
+            class="inline-flex h-8 w-8 items-center justify-center rounded-[5px] border-[1.5px] border-ink bg-paper-dark text-ink shadow-hard-sm hover:bg-mustard hover:text-[#1B1A17]"
+          >
+            @if (themeService.theme() === 'dark') {
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <circle cx="12" cy="12" r="4" />
+                <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+              </svg>
+            } @else {
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+              </svg>
+            }
+          </button>
+
           @if (auth.isLoggedIn()) {
-            <div class="flex items-center gap-2 rounded-[5px] border-[1.5px] border-ink bg-paper-dark px-3 py-1.5 text-xs">
+            <div class="rounded-[5px] border-[1.5px] border-ink bg-paper-dark px-3 py-1.5 text-xs">
               <span class="font-semibold text-ink">{{ auth.user()?.name }}</span>
-              <span class="rounded-[3px] border border-ink bg-mustard px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase">
-                {{ auth.user()?.role }}
-              </span>
             </div>
             <app-button variant="secondary" size="sm" (clicked)="logout()">
               Sign out
@@ -80,23 +97,43 @@ import { AppButtonComponent } from '../shared/ui/app-button.component';
           }
         </div>
 
-        <!-- Mobile hamburger -->
-        <button
-          type="button"
-          class="inline-flex items-center justify-center rounded-[5px] border-[1.5px] border-ink bg-paper-dark p-2 text-ink md:hidden"
-          [attr.aria-expanded]="mobileOpen()"
-          aria-controls="mobile-nav-menu"
-          aria-label="Toggle navigation menu"
-          (click)="mobileOpen.set(!mobileOpen())"
-        >
-          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            @if (mobileOpen()) {
-              <path d="M18 6 6 18M6 6l12 12" />
+        <!-- Mobile controls -->
+        <div class="flex items-center gap-2 md:hidden">
+          <button
+            type="button"
+            (click)="themeService.toggle()"
+            [attr.aria-label]="themeService.theme() === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'"
+            class="inline-flex h-9 w-9 items-center justify-center rounded-[5px] border-[1.5px] border-ink bg-paper-dark text-ink"
+          >
+            @if (themeService.theme() === 'dark') {
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <circle cx="12" cy="12" r="4" />
+                <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+              </svg>
             } @else {
-              <path d="M3 12h18M3 6h18M3 18h18" />
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+              </svg>
             }
-          </svg>
-        </button>
+          </button>
+
+          <button
+            type="button"
+            class="inline-flex items-center justify-center rounded-[5px] border-[1.5px] border-ink bg-paper-dark p-2 text-ink"
+            [attr.aria-expanded]="mobileOpen()"
+            aria-controls="mobile-nav-menu"
+            aria-label="Toggle navigation menu"
+            (click)="mobileOpen.set(!mobileOpen())"
+          >
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              @if (mobileOpen()) {
+                <path d="M18 6 6 18M6 6l12 12" />
+              } @else {
+                <path d="M3 12h18M3 6h18M3 18h18" />
+              }
+            </svg>
+          </button>
+        </div>
       </nav>
 
       @if (mobileOpen()) {
@@ -115,10 +152,10 @@ import { AppButtonComponent } from '../shared/ui/app-button.component';
                 Admin
               </a>
             }
-            <div class="border-t border-line pt-3 flex flex-col gap-2">
+            <div class="flex flex-col gap-2 border-t border-line pt-3">
               @if (auth.isLoggedIn()) {
                 <div class="text-xs text-muted">
-                  Signed in as <strong class="text-ink">{{ auth.user()?.name }}</strong> ({{ auth.user()?.role }})
+                  Signed in as <strong class="text-ink">{{ auth.user()?.name }}</strong>
                 </div>
                 <app-button variant="secondary" size="sm" (clicked)="logout(); mobileOpen.set(false)">
                   Sign out
@@ -140,6 +177,7 @@ import { AppButtonComponent } from '../shared/ui/app-button.component';
 })
 export class NavbarComponent {
   readonly auth = inject(AuthService);
+  readonly themeService = inject(ThemeService);
   private readonly router = inject(Router);
   readonly mobileOpen = signal(false);
 

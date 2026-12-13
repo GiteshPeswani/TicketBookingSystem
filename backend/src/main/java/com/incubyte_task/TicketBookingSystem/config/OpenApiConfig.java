@@ -17,7 +17,7 @@ public class OpenApiConfig {
 	public OpenAPI ticketBookingOpenAPI() {
 		return new OpenAPI()
 				.info(new Info()
-						.title("Ticket Booking System API")
+						.title("Seatr API")
 						.version("1.0.0")
 						.description("REST API for event management, ticket booking, and user authentication"))
 				.addSecurityItem(new SecurityRequirement().addList(SECURITY_SCHEME_NAME))
