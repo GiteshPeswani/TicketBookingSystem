@@ -11,6 +11,7 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import java.time.Instant;
 import java.util.LinkedHashMap;
@@ -71,6 +72,19 @@ public class GlobalExceptionHandler {
 	public ResponseEntity<ApiErrorResponse> handleUnreadableMessage(
 			HttpMessageNotReadableException ex, HttpServletRequest request) {
 		return buildError(HttpStatus.BAD_REQUEST, "Malformed JSON request or invalid field value", request, null);
+	}
+
+	@ExceptionHandler(InvalidSearchCriteriaException.class)
+	public ResponseEntity<ApiErrorResponse> handleInvalidSearchCriteria(
+			InvalidSearchCriteriaException ex, HttpServletRequest request) {
+		return buildError(HttpStatus.BAD_REQUEST, ex.getMessage(), request, null);
+	}
+
+	@ExceptionHandler(MethodArgumentTypeMismatchException.class)
+	public ResponseEntity<ApiErrorResponse> handleTypeMismatch(
+			MethodArgumentTypeMismatchException ex, HttpServletRequest request) {
+		String message = "Invalid value for parameter '" + ex.getName() + "'";
+		return buildError(HttpStatus.BAD_REQUEST, message, request, null);
 	}
 
 	@ExceptionHandler(AccessDeniedException.class)

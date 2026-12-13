@@ -162,7 +162,7 @@ class EventServiceTest {
 		assertThatThrownBy(() -> eventService.deleteEvent(999L))
 				.isInstanceOf(EventNotFoundException.class);
 
-		verify(eventRepository, never()).delete(any());
+		verify(eventRepository, never()).delete(any(Event.class));
 	}
 
 	@Test
@@ -175,6 +175,6 @@ class EventServiceTest {
 				.isInstanceOf(EventHasBookingsException.class)
 				.hasMessage("Event has bookings and cannot be deleted");
 
-		verify(eventRepository, never()).delete(any());
+		verify(eventRepository, never()).delete(any(Event.class));
 	}
 }
