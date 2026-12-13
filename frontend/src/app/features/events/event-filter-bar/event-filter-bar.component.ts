@@ -129,7 +129,7 @@ const CATEGORIES: Category[] = ['CONCERT', 'CONFERENCE', 'SPORTS', 'THEATRE'];
         </div>
 
         @if (validationError) {
-          <p role="alert" class="mt-3 text-xs font-medium text-tomato">
+          <p role="alert" aria-live="polite" class="mt-3 text-xs font-medium text-tomato">
             {{ validationError }}
           </p>
         }

@@ -1,4 +1,4 @@
-import { TestBed } from '@angular/core/testing';
+import { fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { AuthService } from './auth.service';
@@ -86,5 +86,52 @@ describe('AuthService', () => {
 
     expect(freshService.isLoggedIn()).toBeFalse();
     expect(freshService.token()).toBeNull();
+  });
+
+  it('auto-logout timer fires at token expiry', fakeAsync(() => {
+    const mockRes: AuthResponse = {
+      token: 'short-jwt',
+      tokenType: 'Bearer',
+      expiresIn: 5000,
+      user: { id: 1, name: 'Alice', email: 'alice@example.com', role: 'USER' },
+    };
+    service.login({ email: 'alice@example.com', password: 'Password123' }).subscribe();
+    httpMock.expectOne(`${environment.apiUrl}/api/auth/login`).flush(mockRes);
+    expect(service.isLoggedIn()).toBeTrue();
+
+    tick(5001);
+    expect(service.isLoggedIn()).toBeFalse();
+  }));
+
+  it('logs out when storage event clears token in another tab', () => {
+    const mockRes: AuthResponse = {
+      token: 'tab-jwt',
+      tokenType: 'Bearer',
+      expiresIn: 60000,
+      user: { id: 1, name: 'Alice', email: 'alice@example.com', role: 'USER' },
+    };
+    service.login({ email: 'alice@example.com', password: 'Password123' }).subscribe();
+    httpMock.expectOne(`${environment.apiUrl}/api/auth/login`).flush(mockRes);
+
+    localStorage.removeItem('tbs_token');
+    window.dispatchEvent(new StorageEvent('storage', { key: 'tbs_token', newValue: null }));
+
+    expect(service.isLoggedIn()).toBeFalse();
+  });
+
+  it('re-checks expiry on document visibilitychange', () => {
+    const mockRes: AuthResponse = {
+      token: 'vis-jwt',
+      tokenType: 'Bearer',
+      expiresIn: 60000,
+      user: { id: 1, name: 'Alice', email: 'alice@example.com', role: 'USER' },
+    };
+    service.login({ email: 'alice@example.com', password: 'Password123' }).subscribe();
+    httpMock.expectOne(`${environment.apiUrl}/api/auth/login`).flush(mockRes);
+
+    localStorage.setItem('tbs_expires_at', String(Date.now() - 1000));
+    document.dispatchEvent(new Event('visibilitychange'));
+
+    expect(service.isLoggedIn()).toBeFalse();
   });
 });

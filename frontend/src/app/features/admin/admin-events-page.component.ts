@@ -21,7 +21,7 @@ import { EventFormModalComponent } from './event-form-modal/event-form-modal.com
     <section class="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:py-10">
       <div class="flex flex-wrap items-end justify-between gap-4 border-b-[1.5px] border-line pb-5">
         <div>
-          <h1 class="font-display text-3xl font-bold text-ink sm:text-4xl">Admin box office</h1>
+          <h1 class="font-display text-[clamp(1.75rem,3vw,2.25rem)] font-bold text-ink">Admin box office</h1>
           <p class="mt-1 text-sm text-muted">Showing upcoming events only.</p>
         </div>
         <app-button variant="primary" (clicked)="openCreate()">New event</app-button>

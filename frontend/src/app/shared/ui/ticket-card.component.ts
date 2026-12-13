@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
 
 /**
  * Printed ticket-stub container with dashed perforation divider and CSS semicircle notches.
@@ -7,6 +7,7 @@ import { Component } from '@angular/core';
 @Component({
   selector: 'app-ticket-card',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="relative overflow-hidden rounded-[6px] border-[1.5px] border-ink bg-paper-dark shadow-hard">
       <div class="p-6">

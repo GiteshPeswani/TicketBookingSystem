@@ -17,7 +17,7 @@ import { BookingFilterTab, MyBookingsStore } from './my-bookings.store';
     <section class="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:py-10">
       <div class="flex flex-wrap items-end justify-between gap-4 border-b-[1.5px] border-line pb-5">
         <div>
-          <h1 class="font-display text-3xl font-bold text-ink sm:text-4xl">Your tickets</h1>
+          <h1 class="font-display text-[clamp(1.75rem,3vw,2.25rem)] font-bold text-ink">Your tickets</h1>
           <p class="mt-1 text-sm text-muted">Confirmed passes and cancelled stubs.</p>
         </div>
         <span class="font-mono text-xs font-medium text-muted">

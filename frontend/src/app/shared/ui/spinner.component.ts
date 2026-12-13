@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
 /**
  * Minimal inline SVG spinner for loading buttons and sections.
@@ -6,6 +6,7 @@ import { Component, input } from '@angular/core';
 @Component({
   selector: 'app-spinner',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <svg
       [class]="sizeClass()"

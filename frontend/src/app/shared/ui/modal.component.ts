@@ -1,7 +1,11 @@
-import { Component, ElementRef, HostListener, effect, input, output, viewChild } from '@angular/core';
+import { Component, ElementRef, HostListener, effect, inject, input, output, viewChild } from '@angular/core';
+import { ModalRegistryService } from './modal-registry.service';
+
+const FOCUSABLE_SELECTOR =
+  'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 /**
- * Accessible modal dialog with Esc-to-close, backdrop click, and basic focus trapping.
+ * Accessible modal dialog with Esc-to-close, backdrop click, focus trapping, and focus restoration.
  */
 @Component({
   selector: 'app-modal',
@@ -9,7 +13,7 @@ import { Component, ElementRef, HostListener, effect, input, output, viewChild }
   template: `
     @if (open()) {
       <div
-        class="fixed inset-0 z-40 flex items-center justify-center bg-ink/50 p-4"
+        class="fixed inset-0 z-40 flex items-end sm:items-center justify-center bg-ink/50 p-0 sm:p-4"
         (click)="onBackdropClick($event)"
       >
         <div
@@ -18,7 +22,7 @@ import { Component, ElementRef, HostListener, effect, input, output, viewChild }
           aria-modal="true"
           [attr.aria-label]="title()"
           tabindex="-1"
-          class="w-full rounded-[6px] border-[1.5px] border-ink bg-paper p-6 shadow-hard max-h-[90vh] overflow-y-auto"
+          class="w-full rounded-t-[10px] sm:rounded-[6px] border-[1.5px] border-ink bg-paper p-5 sm:p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-hard max-h-[92vh] sm:max-h-[90vh] overflow-y-auto"
           [class.max-w-md]="size() === 'md'"
           [class.max-w-4xl]="size() === 'xl'"
         >
@@ -28,7 +32,7 @@ import { Component, ElementRef, HostListener, effect, input, output, viewChild }
               type="button"
               (click)="closed.emit()"
               aria-label="Close modal"
-              class="rounded px-2 py-1 font-mono text-xs text-muted hover:bg-paper-dark hover:text-ink"
+              class="min-h-[44px] min-w-[44px] flex items-center justify-center rounded px-2 py-1 font-mono text-xs text-muted hover:bg-paper-dark hover:text-ink"
             >
               ESC
             </button>
@@ -45,11 +49,33 @@ export class ModalComponent {
   readonly size = input<'md' | 'xl'>('md');
   readonly closed = output<void>();
   private readonly dialogEl = viewChild<ElementRef<HTMLElement>>('dialogEl');
+  private readonly registry = inject(ModalRegistryService);
+  private previousFocus: HTMLElement | null = null;
+  private wasOpen = false;
+  private lastCloseTick = this.registry.forceCloseTick();
 
   constructor() {
     effect(() => {
-      if (this.open()) {
+      const isOpen = this.open();
+      if (isOpen && !this.wasOpen) {
+        this.wasOpen = true;
+        this.previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
         queueMicrotask(() => this.dialogEl()?.nativeElement.focus());
+      } else if (!isOpen && this.wasOpen) {
+        this.wasOpen = false;
+        const target = this.previousFocus;
+        this.previousFocus = null;
+        queueMicrotask(() => target?.focus());
+      }
+    });
+
+    effect(() => {
+      const tick = this.registry.forceCloseTick();
+      if (tick !== this.lastCloseTick) {
+        this.lastCloseTick = tick;
+        if (this.open()) {
+          this.closed.emit();
+        }
       }
     });
   }
@@ -58,6 +84,34 @@ export class ModalComponent {
   onEscape(): void {
     if (this.open()) {
       this.closed.emit();
+    }
+  }
+
+  @HostListener('document:keydown.tab', ['$event'])
+  onTab(event: Event): void {
+    if (!this.open() || !(event instanceof KeyboardEvent)) return;
+    const container = this.dialogEl()?.nativeElement;
+    if (!container) return;
+
+    const focusables = Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR));
+    if (focusables.length === 0) {
+      event.preventDefault();
+      container.focus();
+      return;
+    }
+
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    const active = document.activeElement;
+
+    if (event.shiftKey) {
+      if (active === first || active === container || !container.contains(active)) {
+        event.preventDefault();
+        last.focus();
+      }
+    } else if (active === last || !container.contains(active)) {
+      event.preventDefault();
+      first.focus();
     }
   }
 

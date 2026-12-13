@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { Observable, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
@@ -14,9 +14,10 @@ import {
 const TOKEN_KEY = 'tbs_token';
 const USER_KEY = 'tbs_user';
 const EXPIRES_AT_KEY = 'tbs_expires_at';
+const MAX_TIMEOUT_MS = 2_147_483_647;
 
 /**
- * Manages authentication state and JWT session persistence.
+ * Manages authentication state, auto-logout timers, and cross-tab session sync.
  *
  * Security tradeoff: storing the JWT in localStorage survives page reloads
  * and works cleanly across tabs, but is readable by any script running on the
@@ -25,8 +26,10 @@ const EXPIRES_AT_KEY = 'tbs_expires_at';
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly http = inject(HttpClient);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly _token = signal<string | null>(null);
   private readonly _user = signal<User | null>(null);
+  private logoutTimer: ReturnType<typeof setTimeout> | null = null;
 
   readonly token = this._token.asReadonly();
   readonly user = this._user.asReadonly();
@@ -35,6 +38,25 @@ export class AuthService {
 
   constructor() {
     this.restoreSession();
+
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === TOKEN_KEY && e.newValue === null && this._token() !== null) {
+        this.logout();
+      }
+    };
+    const onVisibility = () => {
+      if (this._token() !== null) {
+        this.checkExpiry();
+      }
+    };
+
+    window.addEventListener('storage', onStorage);
+    document.addEventListener('visibilitychange', onVisibility);
+    this.destroyRef.onDestroy(() => {
+      this.clearLogoutTimer();
+      window.removeEventListener('storage', onStorage);
+      document.removeEventListener('visibilitychange', onVisibility);
+    });
   }
 
   login(request: LoginRequest): Observable<AuthResponse> {
@@ -61,6 +83,7 @@ export class AuthService {
   }
 
   logout(): void {
+    this.clearLogoutTimer();
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(USER_KEY);
     localStorage.removeItem(EXPIRES_AT_KEY);
@@ -75,6 +98,7 @@ export class AuthService {
     localStorage.setItem(EXPIRES_AT_KEY, String(expiresAt));
     this._token.set(res.token);
     this._user.set(res.user);
+    this.scheduleAutoLogout(expiresAt);
   }
 
   private restoreSession(): void {
@@ -96,8 +120,36 @@ export class AuthService {
       const user = JSON.parse(userJson) as User;
       this._token.set(token);
       this._user.set(user);
+      this.scheduleAutoLogout(expiresAt);
     } catch {
       this.logout();
+    }
+  }
+
+  private checkExpiry(): void {
+    const expiresAt = Number(localStorage.getItem(EXPIRES_AT_KEY));
+    if (!Number.isFinite(expiresAt) || Date.now() >= expiresAt) {
+      this.logout();
+    }
+  }
+
+  private scheduleAutoLogout(expiresAt: number): void {
+    this.clearLogoutTimer();
+    const delay = Math.max(0, expiresAt - Date.now());
+    const clampedDelay = Math.min(delay, MAX_TIMEOUT_MS);
+    this.logoutTimer = setTimeout(() => {
+      if (Date.now() >= expiresAt) {
+        this.logout();
+      } else {
+        this.scheduleAutoLogout(expiresAt);
+      }
+    }, clampedDelay);
+  }
+
+  private clearLogoutTimer(): void {
+    if (this.logoutTimer !== null) {
+      clearTimeout(this.logoutTimer);
+      this.logoutTimer = null;
     }
   }
 }

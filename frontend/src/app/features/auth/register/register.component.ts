@@ -26,7 +26,7 @@ function passwordsMatchValidator(group: AbstractControl): ValidationErrors | nul
   template: `
     <app-auth-shell>
       <p class="font-mono text-xs uppercase tracking-widest text-muted">New Account</p>
-      <h1 class="mt-1 font-display text-3xl font-bold text-ink">Step up to the window.</h1>
+      <h1 class="mt-1 font-display text-3xl font-bold text-ink">Claim your pass.</h1>
       <p class="mt-1.5 text-sm text-muted">Create an account to book and manage tickets.</p>
 
       @if (serverError) {
@@ -43,7 +43,7 @@ function passwordsMatchValidator(group: AbstractControl): ValidationErrors | nul
         <app-form-field
           label="Full name"
           type="text"
-          placeholder="Alice Smith"
+          placeholder="Priya Nair"
           formControlName="name"
           [touched]="isTouched('name')"
           [error]="fieldError('name', 'Name is required.')"
@@ -52,7 +52,7 @@ function passwordsMatchValidator(group: AbstractControl): ValidationErrors | nul
         <app-form-field
           label="Email"
           type="email"
-          placeholder="alice@example.com"
+          placeholder="priya@example.com"
           formControlName="email"
           [touched]="isTouched('email')"
           [error]="emailError()"

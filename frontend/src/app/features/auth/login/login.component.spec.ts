@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter, Router } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Subject, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { LoginComponent } from './login.component';
 import { AuthService } from '../../../core/auth/auth.service';
 import { AuthResponse } from '../../../core/models/auth.models';
@@ -60,5 +60,45 @@ describe('LoginComponent', () => {
 
     expect(component.serverError).toBe('Invalid email or password');
     expect(component.loading).toBeFalse();
+  });
+
+  it('shows expired message for reason=expired and redirects to returnUrl after login', () => {
+    TestBed.resetTestingModule();
+    const localAuthSpy = jasmine.createSpyObj('AuthService', ['login']);
+    localAuthSpy.login.and.returnValue(
+      of({
+        token: 'jwt',
+        tokenType: 'Bearer',
+        expiresIn: 60000,
+        user: { id: 1, name: 'Alice', email: 'alice@example.com', role: 'USER' },
+      })
+    );
+
+    TestBed.configureTestingModule({
+      imports: [LoginComponent],
+      providers: [
+        provideRouter([]),
+        { provide: AuthService, useValue: localAuthSpy },
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            snapshot: {
+              queryParamMap: convertToParamMap({ reason: 'expired', returnUrl: '/bookings' }),
+            },
+          },
+        },
+      ],
+    });
+
+    const f = TestBed.createComponent(LoginComponent);
+    const router = TestBed.inject(Router);
+    const navSpy = spyOn(router, 'navigateByUrl');
+    f.detectChanges();
+
+    expect(f.componentInstance.expiredMessage).toBe('Your session expired. Please sign in again.');
+    f.componentInstance.form.setValue({ email: 'alice@example.com', password: 'Password123' });
+    f.componentInstance.onSubmit();
+
+    expect(navSpy).toHaveBeenCalledWith('/bookings');
   });
 });

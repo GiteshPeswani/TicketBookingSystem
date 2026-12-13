@@ -1,4 +1,4 @@
-import { Component, computed, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { User } from '../../../core/models/auth.models';
 import { Event } from '../../../core/models/event.models';
 import { AppButtonComponent } from '../../../shared/ui/app-button.component';
@@ -9,6 +9,7 @@ import { formatCurrency, formatEventDate, hasStarted, isSoldOut } from '../../..
 @Component({
   selector: 'app-event-ticket-card',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [TicketCardComponent, AppButtonComponent],
   template: `
     <div [class.opacity-65]="started()" class="relative h-full">
@@ -34,11 +35,11 @@ import { formatCurrency, formatEventDate, hasStarted, isSoldOut } from '../../..
             {{ event().category }}
           </span>
 
-          <h2 class="mt-3 font-display text-xl font-bold leading-snug text-ink">
+          <h2 class="mt-3 break-words line-clamp-2 font-display text-xl font-bold leading-snug text-ink">
             {{ event().name }}
           </h2>
 
-          <p class="mt-1.5 text-sm text-muted">{{ event().venue }}</p>
+          <p class="mt-1.5 break-words line-clamp-2 text-sm text-muted">{{ event().venue }}</p>
 
           <p class="mt-3 font-mono text-xs text-ink">
             {{ formattedDate() }}
