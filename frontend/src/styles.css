@@ -1,0 +1,43 @@
+@import "tailwindcss";
+
+@theme {
+  --color-paper: #F4EDE0;
+  --color-paper-dark: #EAE0CE;
+  --color-ink: #1B1A17;
+  --color-tomato: #D9442B;
+  --color-tomato-dark: #B53520;
+  --color-mustard: #E8B33A;
+  --color-muted: #6B655A;
+  --color-line: #D8CDB8;
+
+  --font-display: 'Fraunces', Georgia, serif;
+  --font-body: 'Instrument Sans', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+@layer base {
+  body {
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-body);
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
+    min-height: 100vh;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+  }
+
+  *:focus-visible {
+    outline: 2px solid var(--color-tomato);
+    outline-offset: 2px;
+  }
+}
+
+.shadow-hard {
+  box-shadow: 4px 4px 0 var(--color-ink);
+}
+
+.shadow-hard-sm {
+  box-shadow: 2px 2px 0 var(--color-ink);
+}
