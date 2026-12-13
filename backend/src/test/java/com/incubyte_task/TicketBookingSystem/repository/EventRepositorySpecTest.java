@@ -29,11 +29,15 @@ class EventRepositorySpecTest {
 	@Autowired
 	private BookingRepository bookingRepository;
 
+	@Autowired
+	private PaymentRepository paymentRepository;
+
 	private static final LocalDateTime NOW = LocalDateTime.of(2027, 6, 1, 12, 0, 0);
 	private static final Sort DEFAULT_SORT = Sort.by(Sort.Order.asc("eventDateTime"), Sort.Order.asc("id"));
 
 	@BeforeEach
 	void setUp() {
+		paymentRepository.deleteAll();
 		bookingRepository.deleteAll();
 		eventRepository.deleteAll();
 	}

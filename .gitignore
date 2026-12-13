@@ -18,7 +18,7 @@ tmp/
 .DS_Store
 Thumbs.db
 
-# IDEs
+# IDEs & Local Config
 .idea/
 *.iws
 *.iml
@@ -32,6 +32,8 @@ out/
 .settings/
 .springBeans
 .sts4-cache
+*.bundle
+application-local.yml
 
 # Backend (Gradle)
 backend/.gradle/
@@ -39,7 +41,10 @@ backend/build/
 backend/bin/
 !backend/gradle/wrapper/gradle-wrapper.jar
 
-# Frontend (Node / Vite)
+# Frontend (Node / Vite / Angular)
 frontend/node_modules/
 frontend/dist/
 frontend/.vite/
+frontend/.angular/
+frontend/coverage/
+.angular/

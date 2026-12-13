@@ -50,6 +50,9 @@ class MyBookingsAndCancelIntegrationTest {
 	private EventRepository eventRepository;
 
 	@Autowired
+	private com.incubyte_task.TicketBookingSystem.repository.PaymentRepository paymentRepository;
+
+	@Autowired
 	private UserRepository userRepository;
 
 	@Autowired
@@ -71,6 +74,7 @@ class MyBookingsAndCancelIntegrationTest {
 
 	@BeforeEach
 	void setUp() {
+		paymentRepository.deleteAll();
 		bookingRepository.deleteAll();
 		eventRepository.deleteAll();
 		userRepository.deleteAll();

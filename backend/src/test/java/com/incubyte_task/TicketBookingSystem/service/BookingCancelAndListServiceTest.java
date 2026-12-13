@@ -95,7 +95,8 @@ class BookingCancelAndListServiceTest {
 				.status(BookingStatus.CANCELLED).cancelledAt(fixedNow).build();
 
 		when(bookingRepository.findByIdWithEventAndUser(100L))
-				.thenReturn(Optional.of(confirmed), Optional.of(cancelled));
+				.thenReturn(Optional.of(confirmed))
+				.thenReturn(Optional.of(cancelled));
 		when(bookingRepository.markCancelled(100L, fixedNow)).thenReturn(1);
 
 		MyBookingResponse response = bookingService.cancelBooking(100L, "owner@example.com");

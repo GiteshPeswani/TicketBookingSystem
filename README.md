@@ -1,55 +1,284 @@
 # Seatr
 
-Full-stack ticket booking system with a Spring Boot backend (`backend/`) and frontend (`frontend/`).
+Box-office ticket booking system for browsing, searching, booking, and managing live events — built for the Incubyte TDD Kata.
 
-## Tech Stack (Backend)
-- **Java 21**, **Gradle**
-- **Spring Boot 4.2.0** (Web MVC, Data JPA, Validation, Security)
-- **MySQL** (`mysql-connector-j`, Hibernate `ddl-auto=validate`, UTC timezone)
-- **JWT** (`io.jsonwebtoken:jjwt` HS256)
-- **OpenAPI / Swagger** (`springdoc-openapi-starter-webmvc-ui`)
-- **Testing & Coverage**: JUnit 5, Mockito, Spring Security Test, JaCoCo
+---
 
-## Prerequisites
-- Java 21
-- MySQL running on `localhost:3306` with two pre-created databases:
-  - `ticketbooking` (development)
-  - `ticketbooking_test` (tests)
-  Both containing `users`, `events`, and `bookings` tables.
+## Features
 
-## Environment Variables
-| Variable | Default | Description |
-| --- | --- | --- |
-| `DB_URL` | `jdbc:mysql://localhost:3306/ticketbooking?serverTimezone=UTC&useSSL=false&allowPublicKeyRetrieval=true` | Main database JDBC URL |
-| `TEST_DB_URL` | `jdbc:mysql://localhost:3306/ticketbooking_test?serverTimezone=UTC&useSSL=false&allowPublicKeyRetrieval=true` | Test database JDBC URL |
-| `DB_USERNAME` | `root` | MySQL username |
-| `DB_PASSWORD` | *(empty)* | MySQL password |
-| `JWT_SECRET` | *(dev fallback)* | HS256 signing secret (at least 256 bits) |
-| `JWT_EXPIRATION_MS` | `86400000` | JWT expiration in milliseconds (24h) |
+- **Users**
+  - Register, sign in (stateless JWT), and reset forgotten passwords via email link.
+  - Browse upcoming events and filter by name, venue, category, UTC date range, and price range.
+  - Interactive 3D seat map (auditorium layout or curved 3D stadium bowl for `SPORTS`) with a first-person seat-view preview.
+  - Simulated Card / UPI checkout with atomic seat reservation, automatic PDF e-ticket & payment receipt email attachments, and self-service cancellation with automatic refund.
+  - Light and dark paper-ink themes.
+- **Admins**
+  - Create, edit, and delete upcoming events (deletion blocked if bookings exist).
+  - Add seat capacity atomically to existing events.
 
-## Running Tests
-```powershell
-$env:DB_USERNAME="root"
-$env:DB_PASSWORD="your-mysql-password"
-cd backend
-.\gradlew.bat test
+---
+
+## Tech Stack
+
+- **Backend**: Java 21, Spring Boot `4.2.0`, Gradle (`9.9.4` wrapper), MySQL `8.0.16+` (`mysql-connector-j`), Spring Security + `jjwt 0.12.6`, Spring Data JPA + Specifications, `springdoc-openapi 3.0.0`, OpenPDF `2.0.3`, Spring Mail, JUnit 5 + Mockito + MockMvc, JaCoCo.
+- **Frontend**: Angular `20.3.0` (standalone components, signals, functional guards/interceptors), Tailwind CSS `4.3.5`, TypeScript (strict), Karma `6.4` + Jasmine `5.9`.
+
+---
+
+## Architecture
+
+```text
+├── backend/
+│   ├── db/schema.sql
+│   ├── gradlew / gradlew.bat
+│   └── src/main/java/com/incubyte_task/TicketBookingSystem/
+│       ├── config/       # Security, CORS, Clock, OpenAPI
+│       ├── controller/   # Thin REST endpoints + OpenAPI annotations
+│       ├── dto/          # Request/Response records (no entity leaks)
+│       ├── entity/       # JPA entities & enums (UTC LocalDateTime, BigDecimal)
+│       ├── exception/    # Custom exceptions + @RestControllerAdvice
+│       ├── repository/   # JpaRepository + JpaSpecificationExecutor
+│       ├── security/     # JWT service, filter, 401/403 JSON handlers
+│       └── service/      # Business logic, mappers, PDF & email services
+└── frontend/
+    └── src/app/
+        ├── core/         # Auth, bookings, events, payments, interceptors, guards, errors
+        ├── layout/       # Navbar, Footer
+        ├── shared/       # UI primitives (Modal, TicketCard, AppButton, Toast, OfflineBanner) & pure utils
+        └── features/     # Lazy-loaded auth, events (3D seat map/view + checkout), bookings, admin
 ```
 
-## Running the Backend
+### Key Design Decisions
+- **Layering**: `controller -> service -> repository` with dedicated mappers and DTOs; zero business logic in controllers.
+- **No overselling**: Atomic conditional `UPDATE` (`seatsAvailable >= :n AND eventDateTime > :now`) inside a single `@Transactional` method; if `0` rows update, the exact cause (`404` / `409` started / sold out / insufficient seats) is resolved.
+- **Idempotent cancellation & single refund**: Atomic `UPDATE Booking SET status = CANCELLED WHERE id = :id AND status = CONFIRMED` ensures concurrent cancels restore seats and trigger `PaymentGateway.refund(...)` at most once.
+- **Price snapshot**: `totalPrice = event.ticketPrice * tickets` is computed and persisted at booking time.
+- **UTC in DB, local in UI**: Hibernate `jdbc.time_zone=UTC`, MySQL `serverTimezone=UTC`, injected `java.time.Clock` for deterministic tests, and `Intl.DateTimeFormat` in Angular.
+- **Stateless JWT & Angular signals**: Bearer JWT validated per request; frontend uses standalone components, signals, and functional interceptors/guards.
+
+---
+
+## Prerequisites
+
+- **JDK 21**
+- **Gradle Wrapper** (included in `backend/gradlew` and `backend/gradlew.bat`)
+- **Node.js 20+** and **Angular CLI 20** (`npx ng`)
+- **MySQL 8.0.16+** (required so `CHECK` constraints are enforced)
+
+---
+
+## Database Setup
+
+Two MySQL databases are used:
+- `ticketbooking`: development / runtime database.
+- `ticketbooking_test`: dedicated integration-test database (wiped before each test class so dev data is never lost).
+
+Run [backend/db/schema.sql](backend/db/schema.sql) in MySQL Workbench or the `mysql` CLI to create both databases and all tables (`users`, `events`, `bookings`, `payments`):
+
+```bash
+mysql -u root -p < backend/db/schema.sql
+```
+
+---
+
+## Backend Setup & Run
+
+Configure environment variables (defaults in `application.yaml` are for local dev only; override all secrets in real environments):
+
+| Variable | Description | Example Value |
+| --- | --- | --- |
+| `DB_URL` | Runtime JDBC URL (UTC) | `jdbc:mysql://localhost:3306/ticketbooking?serverTimezone=UTC&useSSL=false&allowPublicKeyRetrieval=true` |
+| `DB_USERNAME` | MySQL username | `root` |
+| `DB_PASSWORD` | MySQL password | `your_mysql_password` |
+| `JWT_SECRET` | HS256 signing key (min 32 chars) | `replace-with-a-random-32-plus-char-secret-key` |
+| `JWT_EXPIRATION_MS` | Token TTL in ms | `86400000` |
+| `CORS_ALLOWED_ORIGINS` | Allowed frontend origin(s) | `http://localhost:4200` |
+
+**PowerShell:**
 ```powershell
+$env:DB_URL="jdbc:mysql://localhost:3306/ticketbooking?serverTimezone=UTC&useSSL=false&allowPublicKeyRetrieval=true"
 $env:DB_USERNAME="root"
-$env:DB_PASSWORD="your-mysql-password"
+$env:DB_PASSWORD="your_mysql_password"
+$env:JWT_SECRET="replace-with-a-random-32-plus-char-secret-key"
+$env:JWT_EXPIRATION_MS="86400000"
+$env:CORS_ALLOWED_ORIGINS="http://localhost:4200"
 cd backend
 .\gradlew.bat bootRun
 ```
-- API base URL: `http://localhost:8080`
-- Swagger UI: `http://localhost:8080/swagger-ui.html`
 
-## Implemented Endpoints
-- `POST /api/auth/register` — Register a `USER` (`{name, email, password}`) → `201 Created`
-- `POST /api/auth/login` — Authenticate and receive a Bearer JWT (`{email, password}`) → `200 OK`
+**Bash:**
+```bash
+export DB_URL="jdbc:mysql://localhost:3306/ticketbooking?serverTimezone=UTC&useSSL=false&allowPublicKeyRetrieval=true"
+export DB_USERNAME="root"
+export DB_PASSWORD="your_mysql_password"
+export JWT_SECRET="replace-with-a-random-32-plus-char-secret-key"
+export JWT_EXPIRATION_MS="86400000"
+export CORS_ALLOWED_ORIGINS="http://localhost:4200"
+cd backend && ./gradlew bootRun
+```
 
-All other endpoints require `Authorization: Bearer <token>` and return JSON errors (`401` / `403`).
+- **Swagger UI**: `http://localhost:8080/swagger-ui.html`
+- **OpenAPI JSON**: `http://localhost:8080/v3/api-docs`
 
-## Generating an Admin Password Hash
-Run `com.incubyte_task.TicketBookingSystem.util.PasswordHashGenerator` (in `backend/src/test`) with the plain password as the first argument to print a BCrypt hash.
+---
+
+## Creating the Admin User
+
+Generate a BCrypt hash using [PasswordHashGenerator.java](backend/src/test/java/com/incubyte_task/TicketBookingSystem/util/PasswordHashGenerator.java) (run via IDE or Gradle test classpath), then insert the admin row into `ticketbooking.users`:
+
+```sql
+INSERT INTO ticketbooking.users (name, email, password_hash, role, created_at)
+VALUES ('Admin', 'admin@seatr.local', '<PASTE_BCRYPT_HASH_HERE>', 'ADMIN', UTC_TIMESTAMP());
+```
+
+---
+
+## Frontend Setup & Run
+
+API base URL is configured in `frontend/src/environments/environment.ts` (`http://localhost:8080`).
+
+```bash
+cd frontend
+npm install
+npx ng serve
+```
+
+Open `http://localhost:4200`.
+
+---
+
+## API Summary
+
+| Method | Path | Role | Description | Main Status Codes |
+| --- | --- | --- | --- | --- |
+| `POST` | `/api/auth/register` | Public | Register a new `USER` | `201`, `400`, `409` |
+| `POST` | `/api/auth/login` | Public | Authenticate & issue JWT | `200`, `400`, `401` |
+| `POST` | `/api/auth/forgot-password` | Public | Request password reset email | `200`, `400` |
+| `POST` | `/api/auth/reset-password` | Public | Reset password using token | `200`, `400` |
+| `GET` | `/api/events` | Authenticated | List upcoming events (paginated) | `200`, `401` |
+| `GET` | `/api/events/search` | Authenticated | Filter upcoming events | `200`, `400`, `401` |
+| `POST` | `/api/events` | `ADMIN` | Create event | `201`, `400`, `401`, `403`, `409` |
+| `PUT` | `/api/events/{id}` | `ADMIN` | Update event | `200`, `400`, `401`, `403`, `404`, `409` |
+| `DELETE` | `/api/events/{id}` | `ADMIN` | Delete event without bookings | `204`, `401`, `403`, `404`, `409` |
+| `POST` | `/api/events/{id}/add-seats` | `ADMIN` | Atomically add seats | `200`, `400`, `401`, `403`, `404`, `409` |
+| `POST` | `/api/events/{id}/book` | Authenticated | Book tickets (optional simulated payment) | `201`, `400`, `401`, `402`, `404`, `409` |
+| `GET` | `/api/bookings/me` | Authenticated | List current user's bookings | `200`, `400`, `401` |
+| `POST` | `/api/bookings/{id}/cancel` | Authenticated | Cancel own booking & refund if paid | `200`, `401`, `403`, `404`, `409` |
+
+---
+
+## Business Rules
+
+- **Email uniqueness & normalization**: Emails are lowercased; duplicate registration returns `409` (`AuthService`).
+- **Event code normalization**: Trimmed & uppercased; duplicates return `409`, while an event may retain its own code on update (`EventService`).
+- **Upcoming visibility**: Only `eventDateTime > now(UTC)` appears in listing/search (`EventSpecifications`).
+- **Strict integer tickets/seats**: Coercion of floats (e.g. `1.5`) is disabled in Jackson (`application.yaml`) and validated client-side (`AddSeatsModal`, `BookingModal`).
+- **Atomic seat reservation & concurrency**: `EventRepository.reserveSeats` + `BookingService.bookEvent` prevent overselling under concurrent requests.
+- **Cancel order & single refund**: Not found (`404`) -> ownership (`403`) -> already cancelled (`409`) -> started (`409`) -> atomic `markCancelled` + `addSeats` + `PaymentGateway.refund` (`BookingService.cancelBooking`).
+- **No raw card data on backend**: `PaymentRequest` rejects unknown JSON fields (e.g. `cardNumber`, `cvv`) with `400`; `MockTokenizerService` tokenizes client-side.
+
+---
+
+## Testing
+
+- **Backend**:
+  ```bash
+  cd backend
+  .\gradlew.bat clean build
+  .\gradlew.bat test
+  .\gradlew.bat jacocoTestReport
+  ```
+  - HTML Test Report: `backend/build/reports/tests/test/index.html`
+  - JaCoCo HTML Report: `backend/build/reports/jacoco/test/html/index.html`
+- **Frontend**:
+  ```bash
+  cd frontend
+  npx ng test --watch=false --browsers=ChromeHeadless
+  npx ng build
+  ```
+
+> **Troubleshooting tests:** MySQL must be running locally, `ticketbooking_test` must exist with the tables from `backend/db/schema.sql`, and `application-test.yaml` resolves `TEST_DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET`, and `CORS_ALLOWED_ORIGINS` with local-dev defaults.
+
+---
+
+## Test Report
+
+- **Backend (`.\gradlew.bat clean build`)**: **110 / 110 passed**, 0 failed, 0 skipped.
+- **JaCoCo Coverage** (`backend/build/reports/jacoco/test/jacocoTestReport.xml`):
+  - **Overall**: `93.8%` line (`623/664`), `84.0%` branch (`131/156`, verification minimum `70%`)
+  - `service`: `94.7%` line (`413/436`), `87.3%` branch (`110/126`)
+  - `security`: `88.1%` line (`74/84`), `70.8%` branch (`17/24`)
+  - `exception`: `93.2%` line (`69/74`), `100%` branch (`2/2`)
+  - `repository`: `100%` line (`15/15`)
+  - `config`: `100%` line (`40/40`), `50%` branch (`2/4`)
+  - `controller`: `80.0%` line (`12/15`)
+- **Frontend (`npx ng test --watch=false --browsers=ChromeHeadless`)**: **121 / 121 passed** (`TOTAL: 121 SUCCESS`).
+- **Frontend Production Build (`npx ng build`)**: `342.26 kB` initial raw (`95.30 kB` estimated transfer).
+- Visual reports: [test-report.png](docs/screenshots/test-report.png), [jacoco.png](docs/screenshots/jacoco.png).
+
+---
+
+## TDD Approach
+
+Built strictly test-first (`Red -> Green -> Refactor`):
+1. Write failing unit and integration/component tests (`test: ...` commits).
+2. Implement the minimum production code to pass (`feat: ...` commits).
+3. Refactor and harden (`refactor: ...`, `style: ...`, `perf: ...` commits).
+
+---
+
+## Screenshots
+
+Screenshots are stored in `docs/screenshots/`:
+- [login.png](docs/screenshots/login.png)
+- [register.png](docs/screenshots/register.png)
+- [events.png](docs/screenshots/events.png)
+- [booking-modal.png](docs/screenshots/booking-modal.png)
+- [seat-view.png](docs/screenshots/seat-view.png)
+- [payment.png](docs/screenshots/payment.png)
+- [my-bookings.png](docs/screenshots/my-bookings.png)
+- [admin.png](docs/screenshots/admin.png)
+- [admin-form.png](docs/screenshots/admin-form.png)
+- [mobile-events.png](docs/screenshots/mobile-events.png)
+- [mobile-bookings.png](docs/screenshots/mobile-bookings.png)
+- [swagger.png](docs/screenshots/swagger.png)
+- [jacoco.png](docs/screenshots/jacoco.png)
+- [test-report.png](docs/screenshots/test-report.png)
+
+---
+
+## Known Limitations
+
+- The 3D auditorium / stadium seat map is a visual-only preview; the backend books by `tickets` count and does not persist seat labels.
+- Payments use an in-process simulated `PaymentGateway` (`MockPaymentGateway`) and client-side `MockTokenizerService`; no real payment processor is connected and raw card details never reach the backend.
+- The admin events table uses `GET /api/events` and shows upcoming events only.
+- The status filter tabs (`All` / `Upcoming` / `Cancelled`) on **My Bookings** filter the currently loaded page client-side.
+- The JWT session is stored in `localStorage` (standard XSS tradeoff vs `HttpOnly` cookies).
+- Not deployed to a cloud host.
+
+---
+
+## My AI Usage
+
+### Tools used
+- TODO: List the AI tools/models used.
+
+### How I used them
+- TODO: Describe how you used AI across parts, TDD prompts, and debugging.
+
+### What I did not delegate
+- TODO: Describe decisions, database setup, manual testing, and reviews you owned.
+
+### Where the AI was wrong and how I caught it
+- TODO: Describe real bugs or mismatches you caught and how you verified them.
+
+### Reflection
+- TODO: Summarize what worked well and what you would change next time.
+
+All AI-assisted commits include `Co-authored-by` trailers, and the prompts used to guide development are preserved in the `prompts/` directory.
+
+---
+
+## Live Demo
+
+Not deployed (runs locally via `gradlew.bat bootRun` and `ng serve`).

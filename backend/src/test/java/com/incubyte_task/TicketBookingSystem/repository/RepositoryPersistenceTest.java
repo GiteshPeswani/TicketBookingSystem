@@ -31,8 +31,12 @@ class RepositoryPersistenceTest {
 	@Autowired
 	private BookingRepository bookingRepository;
 
+	@Autowired
+	private PaymentRepository paymentRepository;
+
 	@BeforeEach
 	void setUp() {
+		paymentRepository.deleteAll();
 		bookingRepository.deleteAll();
 		eventRepository.deleteAll();
 		userRepository.deleteAll();

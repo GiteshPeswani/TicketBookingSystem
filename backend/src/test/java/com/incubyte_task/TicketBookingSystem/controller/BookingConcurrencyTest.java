@@ -50,6 +50,9 @@ class BookingConcurrencyTest {
 	private BookingRepository bookingRepository;
 
 	@Autowired
+	private com.incubyte_task.TicketBookingSystem.repository.PaymentRepository paymentRepository;
+
+	@Autowired
 	private UserRepository userRepository;
 
 	@Autowired
@@ -78,6 +81,7 @@ class BookingConcurrencyTest {
 	}
 
 	private void cleanTables() {
+		paymentRepository.deleteAll();
 		bookingRepository.deleteAll();
 		eventRepository.deleteAll();
 		userRepository.deleteAll();
