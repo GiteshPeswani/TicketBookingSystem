@@ -1,9 +1,13 @@
 # Environment & Secrets
 .env
 .env.*
+*.local
 !.env.example
 *.pem
 *.key
+
+# Maven / Build
+target/
 
 # Logs & Temp
 *.log

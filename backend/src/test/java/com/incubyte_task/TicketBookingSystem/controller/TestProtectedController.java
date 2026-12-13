@@ -21,4 +21,9 @@ class TestProtectedController {
 	Map<String, String> adminEndpoint() {
 		return Map.of("status", "admin-ok");
 	}
+
+	@GetMapping("/boom")
+	Map<String, String> boomEndpoint() {
+		throw new RuntimeException("sensitive internal db error");
+	}
 }

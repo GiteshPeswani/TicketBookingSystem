@@ -43,4 +43,57 @@ dependencies {
 
 tasks.named('test') {
 	useJUnitPlatform()
+	finalizedBy jacocoTestReport
 }
+
+def jacocoExcludes = [
+		'com/incubyte_task/TicketBookingSystem/TicketBookingSystemApplication*',
+		'com/incubyte_task/TicketBookingSystem/dto/**',
+		'com/incubyte_task/TicketBookingSystem/entity/**'
+]
+
+jacocoTestReport {
+	dependsOn test
+	reports {
+		xml.required = true
+		html.required = true
+	}
+	afterEvaluate {
+		classDirectories.setFrom(files(classDirectories.files.collect {
+			fileTree(dir: it, exclude: jacocoExcludes)
+		}))
+	}
+}
+
+jacocoTestCoverageVerification {
+	dependsOn jacocoTestReport
+	afterEvaluate {
+		classDirectories.setFrom(files(classDirectories.files.collect {
+			fileTree(dir: it, exclude: jacocoExcludes)
+		}))
+	}
+	violationRules {
+		rule {
+			element = 'PACKAGE'
+			includes = [
+					'com.incubyte_task.TicketBookingSystem.service',
+					'com.incubyte_task.TicketBookingSystem.security'
+			]
+			limit {
+				counter = 'LINE'
+				value = 'COVEREDRATIO'
+				minimum = 0.85
+			}
+		}
+		rule {
+			element = 'BUNDLE'
+			limit {
+				counter = 'BRANCH'
+				value = 'COVEREDRATIO'
+				minimum = 0.70
+			}
+		}
+	}
+}
+
+check.dependsOn jacocoTestCoverageVerification

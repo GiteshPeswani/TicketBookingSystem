@@ -7,6 +7,10 @@ import com.incubyte_task.TicketBookingSystem.dto.EventSearchCriteria;
 import com.incubyte_task.TicketBookingSystem.dto.PageResponse;
 import com.incubyte_task.TicketBookingSystem.service.EventSearchService;
 import com.incubyte_task.TicketBookingSystem.service.EventService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -30,11 +34,14 @@ import java.time.LocalDate;
 @RestController
 @RequestMapping("/api/events")
 @RequiredArgsConstructor
+@Tag(name = "Events", description = "Event listing, search, and admin management")
 public class EventController {
 
 	private final EventService eventService;
 	private final EventSearchService eventSearchService;
 
+	@Operation(summary = "List upcoming events")
+	@ApiResponse(responseCode = "200", description = "Upcoming events retrieved")
 	@GetMapping
 	public ResponseEntity<PageResponse<EventResponse>> listUpcomingEvents(
 			@RequestParam(defaultValue = "0") int page,
@@ -42,6 +49,11 @@ public class EventController {
 		return ResponseEntity.ok(eventSearchService.listUpcoming(page, size));
 	}
 
+	@Operation(summary = "Search upcoming events with optional filters")
+	@ApiResponses({
+			@ApiResponse(responseCode = "200", description = "Matching events retrieved"),
+			@ApiResponse(responseCode = "400", description = "Invalid search criteria")
+	})
 	@GetMapping("/search")
 	public ResponseEntity<PageResponse<EventResponse>> searchUpcomingEvents(
 			@RequestParam(required = false) String name,
@@ -58,6 +70,13 @@ public class EventController {
 		return ResponseEntity.ok(eventSearchService.searchUpcoming(criteria));
 	}
 
+	@Operation(summary = "Create a new event (ADMIN)")
+	@ApiResponses({
+			@ApiResponse(responseCode = "201", description = "Event created"),
+			@ApiResponse(responseCode = "400", description = "Validation error"),
+			@ApiResponse(responseCode = "403", description = "Admin role required"),
+			@ApiResponse(responseCode = "409", description = "Duplicate event code")
+	})
 	@PostMapping
 	@PreAuthorize("hasRole('ADMIN')")
 	@ResponseStatus(HttpStatus.CREATED)
@@ -65,6 +84,14 @@ public class EventController {
 		return eventService.createEvent(request);
 	}
 
+	@Operation(summary = "Update an existing event (ADMIN)")
+	@ApiResponses({
+			@ApiResponse(responseCode = "200", description = "Event updated"),
+			@ApiResponse(responseCode = "400", description = "Validation error"),
+			@ApiResponse(responseCode = "403", description = "Admin role required"),
+			@ApiResponse(responseCode = "404", description = "Event not found"),
+			@ApiResponse(responseCode = "409", description = "Duplicate event code")
+	})
 	@PutMapping("/{id}")
 	@PreAuthorize("hasRole('ADMIN')")
 	public ResponseEntity<EventResponse> updateEvent(
@@ -73,6 +100,13 @@ public class EventController {
 		return ResponseEntity.ok(eventService.updateEvent(id, request));
 	}
 
+	@Operation(summary = "Delete an event with no bookings (ADMIN)")
+	@ApiResponses({
+			@ApiResponse(responseCode = "204", description = "Event deleted"),
+			@ApiResponse(responseCode = "403", description = "Admin role required"),
+			@ApiResponse(responseCode = "404", description = "Event not found"),
+			@ApiResponse(responseCode = "409", description = "Event has bookings")
+	})
 	@DeleteMapping("/{id}")
 	@PreAuthorize("hasRole('ADMIN')")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
@@ -80,6 +114,13 @@ public class EventController {
 		eventService.deleteEvent(id);
 	}
 
+	@Operation(summary = "Add seats to an event (ADMIN)")
+	@ApiResponses({
+			@ApiResponse(responseCode = "200", description = "Seats added"),
+			@ApiResponse(responseCode = "400", description = "Invalid seat count"),
+			@ApiResponse(responseCode = "403", description = "Admin role required"),
+			@ApiResponse(responseCode = "404", description = "Event not found")
+	})
 	@PostMapping("/{id}/add-seats")
 	@PreAuthorize("hasRole('ADMIN')")
 	public ResponseEntity<EventResponse> addSeats(
