@@ -339,21 +339,29 @@ Built strictly test-first (`Red -> Green -> Refactor`):
 ## My AI Usage
 
 ### Tools used
-- TODO: List the AI tools/models used.
+- **Antigravity** (AI coding assistant in the IDE) for TDD test scaffolding, Spring Boot/Angular implementation, debugging, and documentation.
+- **Postman**, **MySQL Workbench**, **Gradle**, and **Angular CLI** for manual API verification, database management, and test/build runs.
 
 ### How I used them
-- TODO: Describe how you used AI across parts, TDD prompts, and debugging.
+- Followed a strict **Red -> Green -> Refactor** workflow across Parts 1–13b: generating failing unit, MockMvc, and Karma/Jasmine tests first, verifying the Red phase, and then implementing the minimum code to pass.
+- Used AI to implement Spring Boot REST endpoints, JPA Specifications, stateless JWT auth, atomic seat-reservation/cancellation queries, simulated payment flow (`MockPaymentGateway` + `MockTokenizerService`), OpenPDF e-ticket & receipt email attachments (`TicketPdfService`), and Angular standalone components with 3D auditorium/stadium seat previews.
+- Used AI for backend hardening, responsive/accessibility polish, and generating `backend/db/schema.sql`, `.env.example`, `backend/Dockerfile`, and `README.md`.
 
 ### What I did not delegate
-- TODO: Describe decisions, database setup, manual testing, and reviews you owned.
+- Creating and managing the `ticketbooking` and `ticketbooking_test` MySQL schemas in MySQL Workbench.
+- Generating and inserting the admin user credentials, configuring SMTP app-password credentials, and manually testing every flow end-to-end in Postman and the browser.
+- Deciding product scope and UX refinements (renaming to **Seatr**, light/dark theme, 3D stadium bowl view for sports, PDF ticket/receipt emails), capturing the 13 UI screenshots, and reviewing changes before committing.
 
 ### Where the AI was wrong and how I caught it
-- TODO: Describe real bugs or mismatches you caught and how you verified them.
+- **Jackson 3 unknown-field rejection (`PaymentRequest`)**: `@JsonIgnoreProperties(ignoreUnknown = false)` did not reject unknown fields like `"cardNumber"` under Spring Boot 4.2 / Jackson 3 (`FAIL_ON_UNKNOWN_PROPERTIES` defaults to `false`). Caught when `PaymentIntegrationTest` returned `201` instead of `400`, and fixed by adding `@JsonAnySetter` on `PaymentRequest`.
+- **FK cleanup order in integration tests**: After adding the `payments` table, existing integration/repository tests failed with `SQLIntegrityConstraintViolationException` on `bookingRepository.deleteAll()`. Caught by running `.\gradlew.bat clean test` and fixed by cleaning `paymentRepository.deleteAll()` first across all 10 affected test classes.
+- **3D Stadium visual & `EmailService` default**: Visual inspection of the `SPORTS` booking modal showed the first version still looked like a dark theatre screen, prompting a redesign with an open-air stadium sky, floodlights, grandstand, and green turf pitch. Also caught a null `fromAddress` `IllegalArgumentException` in `EmailServiceTest` and a `forkJoin` cancellation bug in `error.interceptor.spec.ts`.
 
 ### Reflection
-- TODO: Summarize what worked well and what you would change next time.
+- Strict TDD (`test:` -> `feat:` -> `refactor:`) kept the codebase reliable and caught subtle framework and concurrency issues before manual testing.
+- Separating pure domain helpers (date/UTC conversion, booking/cancel rules, Luhn/expiry validators, seat layout/view geometry) from UI and controllers made both backend (`93.8%` line coverage) and frontend (`121` specs) easy to verify. Next time, I would sync new SQL tables into `ticketbooking_test` immediately before running integration tests.
 
-All AI-assisted commits include `Co-authored-by` trailers, and the prompts used to guide development are preserved in the `prompts/` directory.
+All AI-assisted commits include `Co-authored-by` trailers.
 
 ---
 
