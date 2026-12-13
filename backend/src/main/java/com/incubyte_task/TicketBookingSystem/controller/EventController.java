@@ -1,5 +1,6 @@
 package com.incubyte_task.TicketBookingSystem.controller;
 
+import com.incubyte_task.TicketBookingSystem.dto.AddSeatsRequest;
 import com.incubyte_task.TicketBookingSystem.dto.EventRequest;
 import com.incubyte_task.TicketBookingSystem.dto.EventResponse;
 import com.incubyte_task.TicketBookingSystem.dto.EventSearchCriteria;
@@ -77,5 +78,13 @@ public class EventController {
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	public void deleteEvent(@PathVariable Long id) {
 		eventService.deleteEvent(id);
+	}
+
+	@PostMapping("/{id}/add-seats")
+	@PreAuthorize("hasRole('ADMIN')")
+	public ResponseEntity<EventResponse> addSeats(
+			@PathVariable Long id,
+			@Valid @RequestBody AddSeatsRequest request) {
+		return ResponseEntity.ok(eventService.addSeats(id, request));
 	}
 }

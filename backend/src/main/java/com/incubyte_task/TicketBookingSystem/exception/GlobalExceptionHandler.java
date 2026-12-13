@@ -80,6 +80,30 @@ public class GlobalExceptionHandler {
 		return buildError(HttpStatus.BAD_REQUEST, ex.getMessage(), request, null);
 	}
 
+	@ExceptionHandler(InvalidTicketCountException.class)
+	public ResponseEntity<ApiErrorResponse> handleInvalidTicketCount(
+			InvalidTicketCountException ex, HttpServletRequest request) {
+		return buildError(HttpStatus.BAD_REQUEST, ex.getMessage(), request, null);
+	}
+
+	@ExceptionHandler(EventAlreadyStartedException.class)
+	public ResponseEntity<ApiErrorResponse> handleEventAlreadyStarted(
+			EventAlreadyStartedException ex, HttpServletRequest request) {
+		return buildError(HttpStatus.CONFLICT, ex.getMessage(), request, null);
+	}
+
+	@ExceptionHandler(EventSoldOutException.class)
+	public ResponseEntity<ApiErrorResponse> handleEventSoldOut(
+			EventSoldOutException ex, HttpServletRequest request) {
+		return buildError(HttpStatus.CONFLICT, ex.getMessage(), request, null);
+	}
+
+	@ExceptionHandler(InsufficientSeatsException.class)
+	public ResponseEntity<ApiErrorResponse> handleInsufficientSeats(
+			InsufficientSeatsException ex, HttpServletRequest request) {
+		return buildError(HttpStatus.CONFLICT, ex.getMessage(), request, null);
+	}
+
 	@ExceptionHandler(MethodArgumentTypeMismatchException.class)
 	public ResponseEntity<ApiErrorResponse> handleTypeMismatch(
 			MethodArgumentTypeMismatchException ex, HttpServletRequest request) {

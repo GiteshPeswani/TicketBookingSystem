@@ -18,6 +18,11 @@ spring:
     store-type: none
     jdbc:
       initialize-schema: never
+  jackson:
+    deserialization:
+      accept-float-as-int: false
+    mapper:
+      allow-coercion-of-scalars: false
   autoconfigure:
     exclude:
       - org.springframework.boot.session.jdbc.autoconfigure.JdbcSessionAutoConfiguration
