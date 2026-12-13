@@ -104,6 +104,24 @@ public class GlobalExceptionHandler {
 		return buildError(HttpStatus.CONFLICT, ex.getMessage(), request, null);
 	}
 
+	@ExceptionHandler(BookingNotFoundException.class)
+	public ResponseEntity<ApiErrorResponse> handleBookingNotFound(
+			BookingNotFoundException ex, HttpServletRequest request) {
+		return buildError(HttpStatus.NOT_FOUND, ex.getMessage(), request, null);
+	}
+
+	@ExceptionHandler(BookingAccessDeniedException.class)
+	public ResponseEntity<ApiErrorResponse> handleBookingAccessDenied(
+			BookingAccessDeniedException ex, HttpServletRequest request) {
+		return buildError(HttpStatus.FORBIDDEN, ex.getMessage(), request, null);
+	}
+
+	@ExceptionHandler(BookingAlreadyCancelledException.class)
+	public ResponseEntity<ApiErrorResponse> handleBookingAlreadyCancelled(
+			BookingAlreadyCancelledException ex, HttpServletRequest request) {
+		return buildError(HttpStatus.CONFLICT, ex.getMessage(), request, null);
+	}
+
 	@ExceptionHandler(MethodArgumentTypeMismatchException.class)
 	public ResponseEntity<ApiErrorResponse> handleTypeMismatch(
 			MethodArgumentTypeMismatchException ex, HttpServletRequest request) {
