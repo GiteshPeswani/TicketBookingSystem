@@ -134,6 +134,18 @@ public class GlobalExceptionHandler {
 		return buildError(HttpStatus.CONFLICT, ex.getMessage(), request, null);
 	}
 
+	@ExceptionHandler(PaymentDeclinedException.class)
+	public ResponseEntity<ApiErrorResponse> handlePaymentDeclined(
+			PaymentDeclinedException ex, HttpServletRequest request) {
+		return buildError(HttpStatus.PAYMENT_REQUIRED, ex.getMessage(), request, null);
+	}
+
+	@ExceptionHandler(InvalidPaymentException.class)
+	public ResponseEntity<ApiErrorResponse> handleInvalidPayment(
+			InvalidPaymentException ex, HttpServletRequest request) {
+		return buildError(HttpStatus.BAD_REQUEST, ex.getMessage(), request, null);
+	}
+
 	@ExceptionHandler(MethodArgumentTypeMismatchException.class)
 	public ResponseEntity<ApiErrorResponse> handleTypeMismatch(
 			MethodArgumentTypeMismatchException ex, HttpServletRequest request) {

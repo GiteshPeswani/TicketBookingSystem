@@ -12,6 +12,18 @@ public record BookingResponse(
 		Integer tickets,
 		BigDecimal totalPrice,
 		LocalDateTime bookedAt,
-		BookingStatus status
+		BookingStatus status,
+		BookingPaymentStatus paymentStatus,
+		String transactionRef
 ) {
+	public BookingResponse(
+			Long id,
+			Long eventId,
+			String eventName,
+			Integer tickets,
+			BigDecimal totalPrice,
+			LocalDateTime bookedAt,
+			BookingStatus status) {
+		this(id, eventId, eventName, tickets, totalPrice, bookedAt, status, BookingPaymentStatus.NONE, null);
+	}
 }

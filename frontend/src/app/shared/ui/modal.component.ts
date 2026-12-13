@@ -47,6 +47,7 @@ export class ModalComponent {
   readonly open = input(false);
   readonly title = input('');
   readonly size = input<'md' | 'xl'>('md');
+  readonly disableClose = input(false);
   readonly closed = output<void>();
   private readonly dialogEl = viewChild<ElementRef<HTMLElement>>('dialogEl');
   private readonly registry = inject(ModalRegistryService);
@@ -82,7 +83,7 @@ export class ModalComponent {
 
   @HostListener('document:keydown.escape')
   onEscape(): void {
-    if (this.open()) {
+    if (this.open() && !this.disableClose()) {
       this.closed.emit();
     }
   }
@@ -116,7 +117,7 @@ export class ModalComponent {
   }
 
   onBackdropClick(event: MouseEvent): void {
-    if (event.target === event.currentTarget) {
+    if (event.target === event.currentTarget && !this.disableClose()) {
       this.closed.emit();
     }
   }

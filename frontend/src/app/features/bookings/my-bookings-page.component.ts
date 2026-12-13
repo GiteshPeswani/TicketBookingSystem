@@ -127,6 +127,24 @@ import { BookingFilterTab, MyBookingsStore } from './my-bookings.store';
                         <span class="block font-mono uppercase text-muted">Booked</span>
                         <span class="font-mono text-ink">{{ formatDate(booking.bookedAt) }}</span>
                       </div>
+                      @if (booking.paymentStatus === 'PAID') {
+                        <div>
+                          <span class="block font-mono uppercase text-muted">Payment</span>
+                          <span class="inline-flex items-center gap-1.5 rounded-[3px] border border-ink px-2 py-0.5 font-mono text-[11px] font-semibold text-ink">
+                            PAID
+                            @if (booking.transactionRef) {
+                              <span class="text-muted">{{ booking.transactionRef }}</span>
+                            }
+                          </span>
+                        </div>
+                      } @else if (booking.paymentStatus === 'REFUNDED') {
+                        <div>
+                          <span class="block font-mono uppercase text-muted">Payment</span>
+                          <span class="inline-block rounded-[3px] border border-ink bg-mustard px-2 py-0.5 font-mono text-[11px] font-semibold text-[#1B1A17]">
+                            Refunded
+                          </span>
+                        </div>
+                      }
                     </div>
 
                     <div>
@@ -181,6 +199,9 @@ import { BookingFilterTab, MyBookingsStore } from './my-bookings.store';
             Cancel <strong>{{ target.tickets }}</strong>
             {{ target.tickets === 1 ? 'ticket' : 'tickets' }} for
             <strong>{{ target.event.name }}</strong>? The seats go back on sale.
+            @if (target.paymentStatus === 'PAID') {
+              <span> Your payment will be refunded.</span>
+            }
           </p>
           <div class="mt-6 flex justify-end gap-2.5">
             <app-button variant="secondary" (clicked)="closeCancelConfirm()">Keep booking</app-button>

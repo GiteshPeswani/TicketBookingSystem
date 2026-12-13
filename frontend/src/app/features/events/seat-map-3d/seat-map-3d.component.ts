@@ -1,4 +1,5 @@
 import { Component, computed, input, output, signal } from '@angular/core';
+import { Category } from '../../../core/models/event.models';
 import {
   AISLE_AFTER_COL,
   SEAT_ROWS,
@@ -7,7 +8,8 @@ import {
 } from '../../../shared/utils/seat-layout';
 
 /**
- * Interactive 8x10 tilted top-down auditorium seat map with keyboard arrow navigation.
+ * Interactive 8x10 tilted 3D auditorium seat map (or curved stadium bowl for SPORTS)
+ * with keyboard arrow navigation.
  */
 @Component({
   selector: 'app-seat-map-3d',
@@ -15,23 +17,50 @@ import {
   template: `
     <div class="rounded-[6px] border-[1.5px] border-ink bg-paper-dark p-3.5">
       <div class="mb-2 flex items-center justify-between font-mono text-[11px] text-muted">
-        <span>AUDITORIUM MAP (80 SEATS)</span>
+        <span>{{ isStadium() ? 'STADIUM BOWL (80 SEATS)' : 'AUDITORIUM MAP (80 SEATS)' }}</span>
         <span>{{ selectedSeats().length }}/{{ maxSelectable() }} picked</span>
       </div>
 
       <div class="overflow-x-auto py-2" style="perspective: 900px;">
         <div
           class="mx-auto flex w-fit flex-col items-center gap-1.5"
-          style="transform: perspective(900px) rotateX(28deg); transform-style: preserve-3d;"
+          [style.transform]="
+            isStadium()
+              ? 'perspective(900px) rotateX(34deg)'
+              : 'perspective(900px) rotateX(28deg)'
+          "
+          style="transform-style: preserve-3d;"
         >
-          <div
-            class="mb-2.5 w-4/5 rounded-t-[10px] border-[1.5px] border-ink bg-mustard py-1 text-center font-mono text-[10px] font-bold tracking-widest text-ink shadow-hard-sm"
-          >
-            STAGE / SCREEN
-          </div>
+          @if (isStadium()) {
+            <div
+              class="relative mb-3.5 flex h-20 w-[92%] items-center justify-center overflow-hidden rounded-[999px] border-2 border-ink shadow-hard-sm"
+              style="background: repeating-linear-gradient(90deg, #2D6A4F 0px, #2D6A4F 14px, #357A5B 14px, #357A5B 28px);"
+            >
+              <!-- Outer boundary oval -->
+              <span class="pointer-events-none absolute inset-1.5 rounded-[999px] border border-[#F4EDE0]/70"></span>
+              <!-- Inner 30-yard circle -->
+              <span class="pointer-events-none absolute h-12 w-24 rounded-[999px] border border-dashed border-[#F4EDE0]/55"></span>
+              <!-- Center pitch strip -->
+              <span class="pointer-events-none absolute h-3.5 w-10 rounded-[2px] border border-[#F4EDE0]/70 bg-[#D8CDB8]/80"></span>
+              <span class="relative rounded-[3px] border border-ink bg-mustard px-2 py-0.5 font-mono text-[9px] font-bold tracking-widest text-ink">
+                STADIUM FIELD
+              </span>
+            </div>
+          } @else {
+            <div
+              class="mb-2.5 w-4/5 rounded-t-[10px] border-[1.5px] border-ink bg-mustard py-1 text-center font-mono text-[10px] font-bold tracking-widest text-ink shadow-hard-sm"
+            >
+              STAGE / SCREEN
+            </div>
+          }
 
           @for (row of rows; track row; let rIdx = $index) {
-            <div class="flex items-center gap-1">
+            <div
+              class="flex items-center gap-1"
+              [style.transform]="
+                isStadium() ? 'translateZ(' + rIdx * 4 + 'px)' : 'none'
+              "
+            >
               <span class="w-4 font-mono text-[10px] font-bold text-muted">{{ row }}</span>
               <div class="flex items-center gap-1">
                 @for (col of cols; track col) {
@@ -46,6 +75,7 @@ import {
                     [attr.aria-disabled]="isTaken(seatId(row, col))"
                     [attr.tabindex]="focusedSeat() === seatId(row, col) ? 0 : -1"
                     [title]="'Row ' + row + ', Seat ' + col"
+                    [style.transform]="isStadium() ? stadiumArcTransform(col) : null"
                     (click)="onSeatClick(seatId(row, col))"
                     (keydown)="onKeyDown($event, rIdx, col)"
                     (mouseenter)="onHover(seatId(row, col))"
@@ -89,11 +119,21 @@ import {
 })
 export class SeatMap3dComponent {
   readonly eventId = input.required<number>();
+  readonly category = input<Category>('THEATRE');
   readonly seatsAvailable = input.required<number>();
   readonly selectedSeats = input<string[]>([]);
   readonly selectedSeatsChange = output<string[]>();
   readonly hoveredSeatChange = output<string | null>();
   readonly limitExceeded = output<number>();
+
+  readonly isStadium = computed(() => this.category() === 'SPORTS');
+
+  stadiumArcTransform(col: number): string {
+    const distFromCenter = Math.abs(col - 5.5);
+    const yOffset = Math.round(distFromCenter * distFromCenter * -1.1);
+    const tilt = Math.round((col - 5.5) * -1.4);
+    return `translateY(${yOffset}px) rotateZ(${tilt}deg)`;
+  }
 
   readonly rows = SEAT_ROWS;
   readonly cols = Array.from({ length: SEATS_PER_ROW }, (_, i) => i + 1);

@@ -31,6 +31,26 @@ export interface EventFilters {
 
 export type BookingStatus = 'CONFIRMED' | 'CANCELLED';
 
+export type PaymentMethod = 'CARD' | 'UPI';
+
+export type BookingPaymentStatus = 'NONE' | 'PAID' | 'REFUNDED';
+
+export interface PaymentRequest {
+  method: PaymentMethod;
+  token: string;
+}
+
+export interface CardPaymentDetails {
+  cardNumber: string;
+  expiry: string;
+  cvv: string;
+  cardholderName: string;
+}
+
+export interface UpiPaymentDetails {
+  upiId: string;
+}
+
 export interface BookingResponse {
   id: number;
   eventId: number;
@@ -39,6 +59,8 @@ export interface BookingResponse {
   totalPrice: number;
   bookedAt: string;
   status: BookingStatus;
+  paymentStatus?: BookingPaymentStatus;
+  transactionRef?: string | null;
 }
 
 export interface EventSummary {
@@ -59,6 +81,8 @@ export interface BookingItem {
   cancelledAt: string | null;
   canCancel: boolean;
   event: EventSummary;
+  paymentStatus?: BookingPaymentStatus;
+  transactionRef?: string | null;
 }
 
 export interface EventRequest {

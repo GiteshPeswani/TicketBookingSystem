@@ -32,7 +32,8 @@ public class BookingController {
 	@Operation(summary = "Book tickets for an upcoming event")
 	@ApiResponses({
 			@ApiResponse(responseCode = "201", description = "Booking confirmed"),
-			@ApiResponse(responseCode = "400", description = "Invalid ticket count"),
+			@ApiResponse(responseCode = "400", description = "Invalid ticket count or payment payload"),
+			@ApiResponse(responseCode = "402", description = "Payment declined"),
 			@ApiResponse(responseCode = "404", description = "Event not found"),
 			@ApiResponse(responseCode = "409", description = "Sold out, insufficient seats, or started")
 	})

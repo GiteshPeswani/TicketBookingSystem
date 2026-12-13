@@ -2,16 +2,17 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { BookingItem, BookingResponse, PageResponse } from '../models/event.models';
+import { BookingItem, BookingResponse, PageResponse, PaymentRequest } from '../models/event.models';
 
 @Injectable({ providedIn: 'root' })
 export class BookingService {
   private readonly http = inject(HttpClient);
 
-  book(eventId: number, tickets: number): Observable<BookingResponse> {
+  book(eventId: number, tickets: number, payment?: PaymentRequest): Observable<BookingResponse> {
+    const body = payment ? { tickets, payment } : { tickets };
     return this.http.post<BookingResponse>(
       `${environment.apiUrl}/api/events/${eventId}/book`,
-      { tickets }
+      body
     );
   }
 

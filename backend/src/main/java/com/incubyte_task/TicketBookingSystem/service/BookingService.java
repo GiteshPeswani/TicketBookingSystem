@@ -7,6 +7,8 @@ import com.incubyte_task.TicketBookingSystem.dto.PageResponse;
 import com.incubyte_task.TicketBookingSystem.entity.Booking;
 import com.incubyte_task.TicketBookingSystem.entity.BookingStatus;
 import com.incubyte_task.TicketBookingSystem.entity.Event;
+import com.incubyte_task.TicketBookingSystem.entity.Payment;
+import com.incubyte_task.TicketBookingSystem.entity.PaymentStatus;
 import com.incubyte_task.TicketBookingSystem.entity.User;
 import com.incubyte_task.TicketBookingSystem.exception.BookingAccessDeniedException;
 import com.incubyte_task.TicketBookingSystem.exception.BookingAlreadyCancelledException;
@@ -19,8 +21,9 @@ import com.incubyte_task.TicketBookingSystem.exception.InvalidCredentialsExcepti
 import com.incubyte_task.TicketBookingSystem.exception.InvalidSearchCriteriaException;
 import com.incubyte_task.TicketBookingSystem.repository.BookingRepository;
 import com.incubyte_task.TicketBookingSystem.repository.EventRepository;
+import com.incubyte_task.TicketBookingSystem.repository.PaymentRepository;
 import com.incubyte_task.TicketBookingSystem.repository.UserRepository;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -31,9 +34,13 @@ import java.math.RoundingMode;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
-@RequiredArgsConstructor
 public class BookingService {
 
 	private static final int MAX_PAGE_SIZE = 50;
@@ -44,6 +51,38 @@ public class BookingService {
 	private final BookingMapper bookingMapper;
 	private final Clock clock;
 	private final EmailService emailService;
+	private final PaymentRepository paymentRepository;
+	private final PaymentGateway paymentGateway;
+
+	public BookingService(
+			EventRepository eventRepository,
+			BookingRepository bookingRepository,
+			UserRepository userRepository,
+			BookingMapper bookingMapper,
+			Clock clock,
+			EmailService emailService) {
+		this(eventRepository, bookingRepository, userRepository, bookingMapper, clock, emailService, null, null);
+	}
+
+	@Autowired
+	public BookingService(
+			EventRepository eventRepository,
+			BookingRepository bookingRepository,
+			UserRepository userRepository,
+			BookingMapper bookingMapper,
+			Clock clock,
+			EmailService emailService,
+			PaymentRepository paymentRepository,
+			PaymentGateway paymentGateway) {
+		this.eventRepository = eventRepository;
+		this.bookingRepository = bookingRepository;
+		this.userRepository = userRepository;
+		this.bookingMapper = bookingMapper;
+		this.clock = clock;
+		this.emailService = emailService;
+		this.paymentRepository = paymentRepository;
+		this.paymentGateway = paymentGateway;
+	}
 
 	@Transactional
 	public BookingResponse bookEvent(Long eventId, BookEventRequest request, String userEmail) {
@@ -74,8 +113,30 @@ public class BookingService {
 				.build();
 
 		Booking saved = bookingRepository.save(booking);
-		emailService.sendBookingConfirmationEmail(user.getEmail(), saved);
-		return bookingMapper.toResponse(saved);
+		Payment savedPayment = null;
+		if (request.payment() != null) {
+			PaymentResult result = paymentGateway.charge(
+					totalPrice,
+					"INR",
+					request.payment().method(),
+					request.payment().token()
+			);
+			savedPayment = paymentRepository.save(Payment.builder()
+					.booking(saved)
+					.amount(totalPrice)
+					.currency("INR")
+					.method(request.payment().method())
+					.status(PaymentStatus.SUCCESS)
+					.transactionRef(result.transactionRef())
+					.createdAt(now)
+					.build());
+		}
+		if (savedPayment != null) {
+			emailService.sendBookingConfirmationEmail(user.getEmail(), saved, savedPayment);
+		} else {
+			emailService.sendBookingConfirmationEmail(user.getEmail(), saved);
+		}
+		return bookingMapper.toResponse(saved, savedPayment);
 	}
 
 	@Transactional(readOnly = true)
@@ -90,7 +151,15 @@ public class BookingService {
 		LocalDateTime now = LocalDateTime.now(clock.withZone(ZoneOffset.UTC));
 		Page<Booking> results = bookingRepository.findByUserEmailWithEvent(
 				userEmail, PageRequest.of(page, clampedSize));
-		return PageResponse.from(results, b -> bookingMapper.toMyBookingResponse(b, now));
+
+		Map<Long, Payment> paymentsByBookingId = Map.of();
+		if (paymentRepository != null && !results.isEmpty()) {
+			List<Long> bookingIds = results.getContent().stream().map(Booking::getId).toList();
+			paymentsByBookingId = paymentRepository.findByBookingIdIn(bookingIds).stream()
+					.collect(Collectors.toMap(p -> p.getBooking().getId(), Function.identity()));
+		}
+		final Map<Long, Payment> paymentLookup = paymentsByBookingId;
+		return PageResponse.from(results, b -> bookingMapper.toMyBookingResponse(b, now, paymentLookup.get(b.getId())));
 	}
 
 	@Transactional
@@ -115,9 +184,24 @@ public class BookingService {
 		}
 		eventRepository.addSeats(booking.getEvent().getId(), booking.getTickets());
 
+		Payment updatedPayment = null;
+		if (paymentRepository != null) {
+			Optional<Payment> paymentOpt = paymentRepository.findByBookingId(bookingId);
+			if (paymentOpt.isPresent()) {
+				Payment payment = paymentOpt.get();
+				if (payment.getStatus() == PaymentStatus.SUCCESS) {
+					paymentGateway.refund(payment.getTransactionRef(), payment.getAmount());
+					payment.setStatus(PaymentStatus.REFUNDED);
+					payment.setRefundedAt(now);
+					paymentRepository.save(payment);
+				}
+				updatedPayment = payment;
+			}
+		}
+
 		Booking cancelled = bookingRepository.findByIdWithEventAndUser(bookingId)
 				.orElseThrow(() -> new BookingNotFoundException("Booking not found with id: " + bookingId));
-		return bookingMapper.toMyBookingResponse(cancelled, now);
+		return bookingMapper.toMyBookingResponse(cancelled, now, updatedPayment);
 	}
 
 	private RuntimeException resolveReservationFailure(Long eventId, LocalDateTime now) {

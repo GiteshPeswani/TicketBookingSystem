@@ -13,6 +13,19 @@ public record MyBookingResponse(
 		BookingStatus status,
 		LocalDateTime cancelledAt,
 		boolean canCancel,
-		EventSummaryResponse event
+		EventSummaryResponse event,
+		BookingPaymentStatus paymentStatus,
+		String transactionRef
 ) {
+	public MyBookingResponse(
+			Long id,
+			Integer tickets,
+			BigDecimal totalPrice,
+			LocalDateTime bookedAt,
+			BookingStatus status,
+			LocalDateTime cancelledAt,
+			boolean canCancel,
+			EventSummaryResponse event) {
+		this(id, tickets, totalPrice, bookedAt, status, cancelledAt, canCancel, event, BookingPaymentStatus.NONE, null);
+	}
 }
