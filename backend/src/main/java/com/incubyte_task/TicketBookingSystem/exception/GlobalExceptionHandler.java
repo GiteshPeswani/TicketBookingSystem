@@ -92,6 +92,12 @@ public class GlobalExceptionHandler {
 		return buildError(HttpStatus.BAD_REQUEST, ex.getMessage(), request, null);
 	}
 
+	@ExceptionHandler(InvalidResetTokenException.class)
+	public ResponseEntity<ApiErrorResponse> handleInvalidResetToken(
+			InvalidResetTokenException ex, HttpServletRequest request) {
+		return buildError(HttpStatus.BAD_REQUEST, ex.getMessage(), request, null);
+	}
+
 	@ExceptionHandler(EventAlreadyStartedException.class)
 	public ResponseEntity<ApiErrorResponse> handleEventAlreadyStarted(
 			EventAlreadyStartedException ex, HttpServletRequest request) {

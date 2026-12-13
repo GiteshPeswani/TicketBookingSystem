@@ -6,6 +6,7 @@ import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -17,19 +18,28 @@ import java.util.Date;
 public class JwtService {
 
 	private static final int MIN_SECRET_LENGTH = 32;
+	private static final String PURPOSE_PASSWORD_RESET = "PASSWORD_RESET";
 
 	private final SecretKey signingKey;
 	private final long expirationMs;
+	private final long resetExpirationMs;
 
+	public JwtService(String secret, long expirationMs) {
+		this(secret, expirationMs, 900_000L);
+	}
+
+	@Autowired
 	public JwtService(
 			@Value("${app.jwt.secret}") String secret,
-			@Value("${app.jwt.expiration-ms}") long expirationMs) {
+			@Value("${app.jwt.expiration-ms}") long expirationMs,
+			@Value("${app.jwt.reset-expiration-ms:900000}") long resetExpirationMs) {
 		if (secret == null || secret.length() < MIN_SECRET_LENGTH) {
 			throw new IllegalArgumentException(
 					"JWT secret must be at least " + MIN_SECRET_LENGTH + " characters");
 		}
 		this.signingKey = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
 		this.expirationMs = expirationMs;
+		this.resetExpirationMs = resetExpirationMs;
 	}
 
 	public String generateToken(User user) {
@@ -46,10 +56,37 @@ public class JwtService {
 				.compact();
 	}
 
+	public String generatePasswordResetToken(User user) {
+		Date now = new Date();
+		Date expiry = new Date(now.getTime() + resetExpirationMs);
+		return Jwts.builder()
+				.subject(user.getEmail())
+				.claim("purpose", PURPOSE_PASSWORD_RESET)
+				.claim("pwdFp", passwordFingerprint(user.getPasswordHash()))
+				.issuedAt(now)
+				.expiration(expiry)
+				.signWith(signingKey, Jwts.SIG.HS256)
+				.compact();
+	}
+
+	public String extractEmailFromResetToken(String token) {
+		Claims claims = parseClaims(token);
+		if (!PURPOSE_PASSWORD_RESET.equals(claims.get("purpose", String.class))) {
+			throw new JwtException("Invalid token purpose");
+		}
+		return claims.getSubject();
+	}
+
+	public boolean matchesPasswordFingerprint(String token, String currentPasswordHash) {
+		Claims claims = parseClaims(token);
+		String fp = claims.get("pwdFp", String.class);
+		return fp != null && fp.equals(passwordFingerprint(currentPasswordHash));
+	}
+
 	public boolean isTokenValid(String token) {
 		try {
-			parseClaims(token);
-			return true;
+			Claims claims = parseClaims(token);
+			return !PURPOSE_PASSWORD_RESET.equals(claims.get("purpose", String.class));
 		} catch (JwtException | IllegalArgumentException ex) {
 			return false;
 		}
@@ -77,5 +114,12 @@ public class JwtService {
 				.build()
 				.parseSignedClaims(token)
 				.getPayload();
+	}
+
+	private String passwordFingerprint(String passwordHash) {
+		if (passwordHash == null || passwordHash.length() < 12) {
+			return "";
+		}
+		return passwordHash.substring(passwordHash.length() - 12);
 	}
 }

@@ -2,7 +2,14 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Observable, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { AuthResponse, LoginRequest, RegisterRequest, User } from '../models/auth.models';
+import {
+  AuthResponse,
+  LoginRequest,
+  MessageResponse,
+  RegisterRequest,
+  ResetPasswordRequest,
+  User,
+} from '../models/auth.models';
 
 const TOKEN_KEY = 'tbs_token';
 const USER_KEY = 'tbs_user';
@@ -38,6 +45,19 @@ export class AuthService {
 
   register(request: RegisterRequest): Observable<User> {
     return this.http.post<User>(`${environment.apiUrl}/api/auth/register`, request);
+  }
+
+  forgotPassword(email: string): Observable<MessageResponse> {
+    return this.http.post<MessageResponse>(`${environment.apiUrl}/api/auth/forgot-password`, {
+      email,
+    });
+  }
+
+  resetPassword(request: ResetPasswordRequest): Observable<MessageResponse> {
+    return this.http.post<MessageResponse>(
+      `${environment.apiUrl}/api/auth/reset-password`,
+      request
+    );
   }
 
   logout(): void {

@@ -8,7 +8,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
     return next(req);
   }
 
-  if (req.url.endsWith('/api/auth/login') || req.url.endsWith('/api/auth/register')) {
+  if (req.url.includes('/api/auth/')) {
     return next(req);
   }
 

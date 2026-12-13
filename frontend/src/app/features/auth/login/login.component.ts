@@ -57,6 +57,15 @@ import { AuthShellComponent } from '../auth-shell.component';
           [error]="passwordError()"
         />
 
+        <div class="flex justify-end">
+          <a
+            routerLink="/forgot-password"
+            class="text-xs font-medium text-tomato underline underline-offset-4 hover:text-tomato-dark"
+          >
+            Forgot password?
+          </a>
+        </div>
+
         <div class="mt-2">
           <app-button
             type="submit"

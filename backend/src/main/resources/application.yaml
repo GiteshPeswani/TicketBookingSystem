@@ -26,10 +26,25 @@ spring:
   autoconfigure:
     exclude:
       - org.springframework.boot.session.jdbc.autoconfigure.JdbcSessionAutoConfiguration
+  mail:
+    host: ${MAIL_HOST:smtp.gmail.com}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:giteshpeswani@gmail.com}
+    password: ${MAIL_PASSWORD:exjusjqyxylclbku}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
 
 app:
   jwt:
     secret: ${JWT_SECRET:default-dev-secret-key-change-me-at-least-256-bits-long-123456}
     expiration-ms: ${JWT_EXPIRATION_MS:86400000}
+    reset-expiration-ms: ${JWT_RESET_EXPIRATION_MS:900000}
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:4200}
+  frontend-url: ${APP_FRONTEND_URL:http://localhost:4200}
+  mail:
+    from: ${MAIL_FROM:giteshpeswani881@gmail.com}

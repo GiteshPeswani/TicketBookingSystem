@@ -1,8 +1,11 @@
 package com.incubyte_task.TicketBookingSystem.controller;
 
 import com.incubyte_task.TicketBookingSystem.dto.AuthResponse;
+import com.incubyte_task.TicketBookingSystem.dto.ForgotPasswordRequest;
 import com.incubyte_task.TicketBookingSystem.dto.LoginRequest;
+import com.incubyte_task.TicketBookingSystem.dto.MessageResponse;
 import com.incubyte_task.TicketBookingSystem.dto.RegisterRequest;
+import com.incubyte_task.TicketBookingSystem.dto.ResetPasswordRequest;
 import com.incubyte_task.TicketBookingSystem.dto.UserResponse;
 import com.incubyte_task.TicketBookingSystem.service.AuthService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -24,7 +27,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/auth")
 @RequiredArgsConstructor
 @SecurityRequirements
-@Tag(name = "Authentication", description = "User registration and login")
+@Tag(name = "Authentication", description = "User registration, login, and password reset")
 public class AuthController {
 
 	private final AuthService authService;
@@ -50,5 +53,25 @@ public class AuthController {
 	@PostMapping("/login")
 	public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request) {
 		return ResponseEntity.ok(authService.login(request));
+	}
+
+	@Operation(summary = "Request a password reset email")
+	@ApiResponses({
+			@ApiResponse(responseCode = "200", description = "Reset request accepted"),
+			@ApiResponse(responseCode = "400", description = "Invalid email format")
+	})
+	@PostMapping("/forgot-password")
+	public ResponseEntity<MessageResponse> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
+		return ResponseEntity.ok(authService.forgotPassword(request));
+	}
+
+	@Operation(summary = "Reset password using email token")
+	@ApiResponses({
+			@ApiResponse(responseCode = "200", description = "Password reset successful"),
+			@ApiResponse(responseCode = "400", description = "Invalid token or weak password")
+	})
+	@PostMapping("/reset-password")
+	public ResponseEntity<MessageResponse> resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
+		return ResponseEntity.ok(authService.resetPassword(request));
 	}
 }
