@@ -29,6 +29,8 @@ export interface EventFilters {
   maxPrice?: number | null;
 }
 
+export type BookingStatus = 'CONFIRMED' | 'CANCELLED';
+
 export interface BookingResponse {
   id: number;
   eventId: number;
@@ -36,5 +38,39 @@ export interface BookingResponse {
   tickets: number;
   totalPrice: number;
   bookedAt: string;
-  status: 'CONFIRMED' | 'CANCELLED';
+  status: BookingStatus;
+}
+
+export interface EventSummary {
+  id: number;
+  eventCode: string;
+  name: string;
+  venue: string;
+  category: Category;
+  dateTime: string;
+}
+
+export interface BookingItem {
+  id: number;
+  tickets: number;
+  totalPrice: number;
+  bookedAt: string;
+  status: BookingStatus;
+  cancelledAt: string | null;
+  canCancel: boolean;
+  event: EventSummary;
+}
+
+export interface EventRequest {
+  eventCode: string;
+  name: string;
+  venue: string;
+  category: Category;
+  dateTime: string;
+  ticketPrice: number;
+  seatsAvailable: number;
+}
+
+export interface AddSeatsRequest {
+  seats: number;
 }

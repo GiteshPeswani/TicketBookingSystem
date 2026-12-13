@@ -40,7 +40,7 @@ import { AppButtonComponent } from '../shared/ui/app-button.component';
             Events
           </a>
 
-          @if (auth.isLoggedIn() && !auth.isAdmin()) {
+          @if (auth.isLoggedIn()) {
             <a
               routerLink="/bookings"
               routerLinkActive="text-tomato underline underline-offset-4"
@@ -142,7 +142,7 @@ import { AppButtonComponent } from '../shared/ui/app-button.component';
             <a routerLink="/events" (click)="mobileOpen.set(false)" class="text-sm font-medium text-ink">
               Events
             </a>
-            @if (auth.isLoggedIn() && !auth.isAdmin()) {
+            @if (auth.isLoggedIn()) {
               <a routerLink="/bookings" (click)="mobileOpen.set(false)" class="text-sm font-medium text-ink">
                 My Bookings
               </a>

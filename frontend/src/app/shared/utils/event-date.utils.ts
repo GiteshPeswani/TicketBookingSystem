@@ -41,3 +41,23 @@ export function hasStarted(utcIso: string, now: Date = new Date()): boolean {
 export function isSoldOut(event: Pick<Event, 'seatsAvailable'>): boolean {
   return event.seatsAvailable <= 0;
 }
+
+export function localInputToUtcIso(localDateTime: string): string {
+  if (!localDateTime) return '';
+  const date = new Date(localDateTime);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return (
+    `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())}` +
+    `T${pad(date.getUTCHours())}:${pad(date.getUTCMinutes())}:${pad(date.getUTCSeconds())}`
+  );
+}
+
+export function utcIsoToLocalInput(utcIso: string): string {
+  if (!utcIso) return '';
+  const date = new Date(ensureUtcIso(utcIso));
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return (
+    `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}` +
+    `T${pad(date.getHours())}:${pad(date.getMinutes())}`
+  );
+}

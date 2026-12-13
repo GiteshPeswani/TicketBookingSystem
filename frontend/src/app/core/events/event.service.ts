@@ -1,8 +1,8 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, throwError } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { Event, EventFilters, PageResponse } from '../models/event.models';
+import { Event, EventFilters, EventRequest, PageResponse } from '../models/event.models';
 
 @Injectable({ providedIn: 'root' })
 export class EventService {
@@ -33,6 +33,22 @@ export class EventService {
 
   load(filters: EventFilters, page: number, size: number): Observable<PageResponse<Event>> {
     return this.hasAnyFilter(filters) ? this.search(filters, page, size) : this.list(page, size);
+  }
+
+  create(request: EventRequest): Observable<Event> {
+    return this.http.post<Event>(this.baseUrl, request);
+  }
+
+  update(id: number, request: EventRequest): Observable<Event> {
+    return this.http.put<Event>(`${this.baseUrl}/${id}`, request);
+  }
+
+  remove(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/${id}`);
+  }
+
+  addSeats(id: number, seats: number): Observable<Event> {
+    return this.http.post<Event>(`${this.baseUrl}/${id}/add-seats`, { seats });
   }
 
   private hasAnyFilter(filters: EventFilters): boolean {

@@ -41,16 +41,16 @@ export const routes: Routes = [
     path: 'bookings',
     canActivate: [authGuard],
     loadComponent: () =>
-      import('./features/placeholders/bookings-placeholder.component').then(
-        (m) => m.BookingsPlaceholderComponent
+      import('./features/bookings/my-bookings-page.component').then(
+        (m) => m.MyBookingsPageComponent
       ),
   },
   {
     path: 'admin',
     canActivate: [authGuard, adminGuard],
     loadComponent: () =>
-      import('./features/placeholders/admin-placeholder.component').then(
-        (m) => m.AdminPlaceholderComponent
+      import('./features/admin/admin-events-page.component').then(
+        (m) => m.AdminEventsPageComponent
       ),
   },
   {
