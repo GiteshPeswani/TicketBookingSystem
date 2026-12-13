@@ -20,12 +20,74 @@ Box-office ticket booking system for browsing, searching, booking, and managing 
 
 ## Tech Stack
 
+![Java](https://img.shields.io/badge/Java-21-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white)
+![Spring Boot](https://img.shields.io/badge/Spring_Boot-4.2.0-6DB33F?style=for-the-badge&logo=springboot&logoColor=white)
+![Gradle](https://img.shields.io/badge/Gradle-9.9.4-02303A?style=for-the-badge&logo=gradle&logoColor=white)
+![MySQL](https://img.shields.io/badge/MySQL-8.0.16+-4479A1?style=for-the-badge&logo=mysql&logoColor=white)
+![Spring Security](https://img.shields.io/badge/Spring_Security-JWT-6DB33F?style=for-the-badge&logo=springsecurity&logoColor=white)
+![Angular](https://img.shields.io/badge/Angular-20.3-DD0031?style=for-the-badge&logo=angular&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4.3.5-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-Strict-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
+![JUnit5](https://img.shields.io/badge/JUnit_5-Mockito-25A162?style=for-the-badge&logo=junit5&logoColor=white)
+
 - **Backend**: Java 21, Spring Boot `4.2.0`, Gradle (`9.9.4` wrapper), MySQL `8.0.16+` (`mysql-connector-j`), Spring Security + `jjwt 0.12.6`, Spring Data JPA + Specifications, `springdoc-openapi 3.0.0`, OpenPDF `2.0.3`, Spring Mail, JUnit 5 + Mockito + MockMvc, JaCoCo.
 - **Frontend**: Angular `20.3.0` (standalone components, signals, functional guards/interceptors), Tailwind CSS `4.3.5`, TypeScript (strict), Karma `6.4` + Jasmine `5.9`.
 
 ---
 
 ## Architecture
+
+### System Flow
+
+```mermaid
+flowchart LR
+    UI["Angular 20 SPA\n(Signals + Tailwind)"] -->|Bearer JWT + JSON| SEC["Spring Security\n(CORS + JWT Filter)"]
+    SEC --> CTRL["REST Controllers\n(Auth / Events / Bookings)"]
+    CTRL --> SVC["Service Layer\n(@Transactional + Clock)"]
+    SVC --> REPO["JPA Repositories\n(Atomic SQL + Specs)"]
+    REPO --> DB[("MySQL 8.0\nUTC Timestamps")]
+    SVC --> PG["PaymentGateway\n(MockPaymentGateway)"]
+    SVC --> MAIL["TicketPdfService\n+ EmailService"]
+```
+
+### Booking & Payment Sequence
+
+```mermaid
+sequenceDiagram
+    actor U as User
+    participant FE as Angular Booking Modal
+    participant TOK as MockTokenizerService
+    participant API as BookingController
+    participant SVC as BookingService (@Transactional)
+    participant DB as MySQL (events/bookings/payments)
+    participant PG as MockPaymentGateway
+    participant PDF as TicketPdfService + Mail
+
+    U->>FE: Pick seats & enter Card/UPI
+    FE->>TOK: tokenize(method, details)
+    TOK-->>FE: "tok_success" / "tok_declined"
+    FE->>API: POST /api/events/{id}/book {tickets, payment}
+    API->>SVC: bookEvent(id, req, email)
+    SVC->>DB: reserveSeats(id, tickets, now)
+    alt seats unavailable or started
+        DB-->>SVC: 0 rows
+        SVC-->>FE: 409 Conflict (no booking/payment)
+    else seats reserved
+        SVC->>DB: save Booking (CONFIRMED)
+        SVC->>PG: charge(totalPrice, "INR", method, token)
+        alt tok_declined
+            PG-->>SVC: PaymentDeclinedException
+            SVC-->>FE: 402 Payment Required (tx rolls back)
+        else tok_success
+            PG-->>SVC: TXN-XXXXXXXXXXXX
+            SVC->>DB: save Payment (SUCCESS)
+            SVC->>PDF: send ticket + receipt PDFs
+            SVC-->>FE: 201 BookingResponse (PAID + TXN ref)
+        end
+    end
+```
+
+### Folder Structure
 
 ```text
 ├── backend/
