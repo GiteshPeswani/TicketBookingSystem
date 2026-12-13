@@ -276,7 +276,6 @@ Open `http://localhost:4200`.
   - `controller`: `80.0%` line (`12/15`)
 - **Frontend (`npx ng test --watch=false --browsers=ChromeHeadless`)**: **121 / 121 passed** (`TOTAL: 121 SUCCESS`).
 - **Frontend Production Build (`npx ng build`)**: `342.26 kB` initial raw (`95.30 kB` estimated transfer).
-- Visual reports: [test-report.png](docs/screenshots/test-report.png), [jacoco.png](docs/screenshots/jacoco.png).
 
 ---
 
@@ -291,21 +290,38 @@ Built strictly test-first (`Red -> Green -> Refactor`):
 
 ## Screenshots
 
-Screenshots are stored in `docs/screenshots/`:
-- [login.png](docs/screenshots/login.png)
-- [register.png](docs/screenshots/register.png)
-- [events.png](docs/screenshots/events.png)
-- [booking-modal.png](docs/screenshots/booking-modal.png)
-- [seat-view.png](docs/screenshots/seat-view.png)
-- [payment.png](docs/screenshots/payment.png)
-- [my-bookings.png](docs/screenshots/my-bookings.png)
-- [admin.png](docs/screenshots/admin.png)
-- [admin-form.png](docs/screenshots/admin-form.png)
-- [mobile-events.png](docs/screenshots/mobile-events.png)
-- [mobile-bookings.png](docs/screenshots/mobile-bookings.png)
-- [swagger.png](docs/screenshots/swagger.png)
-- [jacoco.png](docs/screenshots/jacoco.png)
-- [test-report.png](docs/screenshots/test-report.png)
+### Sign In & Events Dashboard
+| Sign In | Events Dashboard |
+| --- | --- |
+| ![Sign In](docs/screenshots/login.jpg) | ![Events Dashboard](docs/screenshots/events.jpg) |
+
+### 3D Seat Selection & First-Person View
+| 3D Auditorium Seat Map | View From Your Seat |
+| --- | --- |
+| ![3D Auditorium Seat Map](docs/screenshots/booking-modal.jpg) | ![View From Your Seat](docs/screenshots/seat-view.jpg) |
+
+### 3D Stadium Bowl & Field (Sports)
+![3D Stadium Bowl & Field](docs/screenshots/stadium-view.jpg)
+
+### Simulated Checkout (Card & UPI)
+| Card Checkout | UPI Checkout |
+| --- | --- |
+| ![Card Checkout](docs/screenshots/payment-card.jpg) | ![UPI Checkout](docs/screenshots/payment-upi.jpg) |
+
+### Confirmation Email & PDF Attachments
+![Confirmation Email](docs/screenshots/email-confirmation.png)
+
+| E-Ticket PDF Soft Copy | Payment Receipt PDF |
+| --- | --- |
+| ![E-Ticket PDF](docs/screenshots/ticket-pdf.png) | ![Payment Receipt PDF](docs/screenshots/receipt-pdf.png) |
+
+### My Bookings
+![My Bookings](docs/screenshots/my-bookings.jpg)
+
+### Admin Box Office
+| Create Event Modal | Add Seats Modal |
+| --- | --- |
+| ![Create Event Modal](docs/screenshots/admin-form.jpg) | ![Add Seats Modal](docs/screenshots/admin-add-seats.jpg) |
 
 ---
 
